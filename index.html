@@ -24,7 +24,7 @@
       color: #fff;
       padding: 18px 16px;
     }
-    .wrap { max-width: 1060px; margin: 0 auto; padding: 16px; }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
     .top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
     .title h1 { margin: 0; font-size: 1.35rem; }
     .title p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.9; }
@@ -40,17 +40,20 @@
       border: 0; border-radius: 8px; padding: 8px 13px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
     }
     .btn-light { background: #fff; color: var(--primary-dark); }
+    .btn-light-outline { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-secondary { background: #e2e8f0; color: var(--text); }
     .btn-danger { background: #fee2e2; color: var(--err); }
+    .btn-sms { background: #dbeafe; color: #1d4ed8; }
     .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
       padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
-    h2 { margin: 0 0 12px; font-size: 1.1rem; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    h2 { margin: 0; font-size: 1.1rem; }
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 620px; }
+    table { width: 100%; border-collapse: collapse; min-width: 660px; }
     th, td { border: 1px solid var(--border); padding: 9px 10px; text-align: right; }
     th { background: #f8fafc; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
@@ -78,6 +81,7 @@
       position: fixed; inset: 0; background: rgba(15,23,42,0.55);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
+    .mono { direction: ltr; unicode-bidi: embed; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   </style>
 </head>
 <body>
@@ -92,12 +96,45 @@
           <span id="connDot" class="dot"></span>
           <span id="connText">جاري الاتصال...</span>
         </span>
+        <button id="customerPortalBtn" type="button" class="btn-light-outline">دخول الزبون</button>
         <button id="toggleAdminBtn" type="button" class="btn-light">تبديل الدخول</button>
       </div>
     </div>
   </header>
 
   <main class="wrap">
+    <!-- نسخة الزبون الخاصة بكشف الحساب -->
+    <section id="customerPortalCard" class="card hidden">
+      <div class="card-head">
+        <div>
+          <h2>بوابة الزبون: <span id="portalCustomerName">-</span></h2>
+          <div style="font-size:0.88rem;color:var(--muted);">الجوال: <span id="portalCustomerPhone" class="mono">-</span></div>
+        </div>
+        <button id="logoutCustomerBtn" type="button" class="btn-secondary">خروج من حساب الزبون</button>
+      </div>
+      <div class="summary-grid">
+        <div class="stat"><span>إجمالي الساعات</span><strong id="pHours">0</strong></div>
+        <div class="stat"><span>إجمالي المبالغ</span><strong id="pTotal">0</strong></div>
+        <div class="stat"><span>المدفوع</span><strong id="pPaid">0</strong></div>
+        <div class="stat"><span>المتبقي (أجل)</span><strong id="pRemaining">0</strong></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الفئة / المصدر</th>
+              <th>الساعات</th>
+              <th>الحالة</th>
+              <th>الإجمالي</th>
+              <th>المدفوع</th>
+              <th>المتبقي</th>
+            </tr>
+          </thead>
+          <tbody id="portalRecordsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="card">
       <h2>الأسعار المعتمدة</h2>
       <div class="table-wrap">
@@ -154,6 +191,8 @@
           <thead>
             <tr>
               <th>الزبون</th>
+              <th>الجوال</th>
+              <th id="pinColHeader" class="hidden">كلمة السر</th>
               <th>الفئة / المصدر</th>
               <th>الساعات</th>
               <th>الحالة</th>
@@ -164,7 +203,7 @@
             </tr>
           </thead>
           <tbody id="customersBody">
-            <tr><td colspan="7">لا توجد سجلات زبائن حالياً</td></tr>
+            <tr><td colspan="8">لا توجد سجلات زبائن حالياً</td></tr>
           </tbody>
         </table>
       </div>
@@ -244,6 +283,17 @@
             <input id="custNameInput" type="text" placeholder="مثال: علي الغزالي" />
           </div>
           <div>
+            <label for="custPhoneInput">رقم الجوال (للدخول و SMS)</label>
+            <input id="custPhoneInput" type="tel" class="mono" placeholder="77xxxxxxxx" />
+          </div>
+          <div>
+            <label for="custPinInput">كلمة سر الزبون</label>
+            <div style="display:flex;gap:6px;">
+              <input id="custPinInput" type="text" class="mono" placeholder="تلقائي أو اكتب رمز" />
+              <button id="genPinBtn" type="button" class="btn-secondary">توليد</button>
+            </div>
+          </div>
+          <div>
             <label for="custRateKeyInput">الفئة / المصدر</label>
             <select id="custRateKeyInput">
               <option value="qat_valley_solar">القات - وادي - طاقة شمسية</option>
@@ -306,6 +356,7 @@
     </section>
   </main>
 
+  <!-- دخول الإدارة -->
   <div id="pinModal" class="modal-backdrop">
     <div class="card" style="width:100%;max-width:340px;margin:0;">
       <h2>دخول الإدارة</h2>
@@ -319,6 +370,27 @@
     </div>
   </div>
 
+  <!-- دخول الزبون -->
+  <div id="customerLoginModal" class="modal-backdrop">
+    <div class="card" style="width:100%;max-width:360px;margin:0;">
+      <h2>دخول الزبون (كشف الحساب)</h2>
+      <div style="margin-bottom:10px;">
+        <label for="loginPhoneInput">رقم الجوال</label>
+        <input id="loginPhoneInput" type="tel" class="mono" placeholder="77xxxxxxxx" />
+      </div>
+      <div style="margin-bottom:10px;">
+        <label for="loginCustPinInput">كلمة السر المرسلة لك</label>
+        <input id="loginCustPinInput" type="password" class="mono" placeholder="••••" />
+      </div>
+      <div id="customerLoginError" class="msg err-text hidden">رقم الجوال أو كلمة السر غير صحيحة</div>
+      <div class="actions" style="margin-top:12px;">
+        <button id="confirmCustomerLoginBtn" type="button" class="btn-primary">دخول</button>
+        <button id="cancelCustomerLoginBtn" type="button" class="btn-secondary">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- تعديل حجز -->
   <div id="editBookingModal" class="modal-backdrop">
     <div class="card" style="width:100%;max-width:420px;margin:0;">
       <h2>تعديل الحجز</h2>
@@ -348,13 +420,22 @@
     </div>
   </div>
 
+  <!-- تعديل زبون -->
   <div id="editCustomerModal" class="modal-backdrop">
-    <div class="card" style="width:100%;max-width:460px;margin:0;">
+    <div class="card" style="width:100%;max-width:500px;margin:0;">
       <h2>تعديل سجل الزبون والري</h2>
       <div class="grid">
         <div>
           <label for="editCustName">اسم الزبون</label>
           <input id="editCustName" type="text" />
+        </div>
+        <div>
+          <label for="editCustPhone">رقم الجوال</label>
+          <input id="editCustPhone" type="tel" class="mono" />
+        </div>
+        <div>
+          <label for="editCustPin">كلمة سر الزبون</label>
+          <input id="editCustPin" type="text" class="mono" />
         </div>
         <div>
           <label for="editCustRateKey">الفئة / المصدر</label>
@@ -400,8 +481,9 @@
 
   <script>
     const ADMIN_PASS = "5956";
-    const STORAGE_STATE_KEY = "almanzoomah_state_v3";
+    const STORAGE_STATE_KEY = "almanzoomah_state_v4";
     const STORAGE_FB_KEY = "almanzoomah_fb_cfg";
+    const APP_URL = "https://malghazali1-source.github.io/Almanzoomah/";
 
     const DEFAULT_FB = {
       apiKey: "AIzaSyBme7Q3xt1JX3veTHG9aZEa-4bfcSq2qd8",
@@ -431,11 +513,20 @@
 
     let state = loadState();
     let isAdmin = false;
+    let loggedCustomerPhone = null;
     let editingBookingIndex = null;
     let editingCustomerIndex = null;
     let fbApp = null;
     let db = null;
     let stateRef = null;
+
+    function normalizePhone(p) {
+      return String(p || "").replace(/\D+/g, "");
+    }
+
+    function generatePin() {
+      return String(Math.floor(1000 + Math.random() * 9000));
+    }
 
     function normalizePrices(rawPrices) {
       const out = { ...DEFAULT_PRICES };
@@ -467,12 +558,12 @@
           ? Math.max(0, Number(c.total))
           : hours * (state?.prices?.[rateKey] ?? DEFAULT_PRICES[rateKey]);
         const status = c.status === "paid" ? "paid" : "credit";
-        const paid = status === "paid"
-          ? total
-          : Math.max(0, Number(c.paid) || 0);
+        const paid = status === "paid" ? total : Math.max(0, Number(c.paid) || 0);
         return {
           id: c.id || ("cu_" + i + "_" + Date.now()),
           name: String(c.name || ""),
+          phone: normalizePhone(c.phone || ""),
+          pin: String(c.pin || generatePin()),
           rateKey,
           hours,
           status,
@@ -486,9 +577,8 @@
       try {
         const raw = JSON.parse(localStorage.getItem(STORAGE_STATE_KEY) || "null");
         if (!raw) return { prices: { ...DEFAULT_PRICES }, bookings: [], customers: [] };
-        const prices = normalizePrices(raw.prices);
         return {
-          prices,
+          prices: normalizePrices(raw.prices),
           bookings: normalizeBookings(raw.bookings),
           customers: normalizeCustomers(raw.customers)
         };
@@ -543,6 +633,54 @@
       }[m]));
     }
 
+    function buildSmsLink(customer) {
+      const body = `مرحباً ${customer.name}، كلمة سر دخولك في منظومة محمد ناجي الغزالي هي: ${customer.pin} — الرابط: ${APP_URL}`;
+      const phone = customer.phone ? encodeURIComponent(customer.phone) : "";
+      return `sms:${phone}?body=${encodeURIComponent(body)}`;
+    }
+
+    function renderCustomerPortal() {
+      const card = document.getElementById("customerPortalCard");
+      if (!loggedCustomerPhone) {
+        card.classList.add("hidden");
+        return;
+      }
+      const matches = state.customers.filter(c => normalizePhone(c.phone) === loggedCustomerPhone);
+      if (!matches.length) {
+        loggedCustomerPhone = null;
+        card.classList.add("hidden");
+        return;
+      }
+      card.classList.remove("hidden");
+      document.getElementById("portalCustomerName").textContent = matches[0].name;
+      document.getElementById("portalCustomerPhone").textContent = matches[0].phone || "-";
+
+      let h = 0, t = 0, p = 0, r = 0;
+      document.getElementById("portalRecordsBody").innerHTML = matches.map(c => {
+        const rem = Math.max(0, Number(c.total) - Number(c.paid));
+        h += Number(c.hours) || 0;
+        t += Number(c.total) || 0;
+        p += Number(c.paid) || 0;
+        r += rem;
+        const badge = c.status === "paid"
+          ? '<span class="badge badge-paid">مسدد</span>'
+          : '<span class="badge badge-credit">أجل</span>';
+        return `<tr>
+          <td>${escapeHtml(RATE_LABELS[c.rateKey] || c.rateKey)}</td>
+          <td>${c.hours}</td>
+          <td>${badge}</td>
+          <td>${c.total}</td>
+          <td>${c.paid}</td>
+          <td>${rem}</td>
+        </tr>`;
+      }).join("");
+
+      document.getElementById("pHours").textContent = h;
+      document.getElementById("pTotal").textContent = t;
+      document.getElementById("pPaid").textContent = p;
+      document.getElementById("pRemaining").textContent = r;
+    }
+
     function render() {
       for (const k of PRICE_KEYS) {
         const cell = document.getElementById("p_" + k);
@@ -573,8 +711,9 @@
         }).join("");
       }
 
+      document.getElementById("pinColHeader").classList.toggle("hidden", !isAdmin);
       document.getElementById("customersActionsHeader").classList.toggle("hidden", !isAdmin);
-      const cColSpan = isAdmin ? 8 : 7;
+      const cColSpan = isAdmin ? 10 : 8;
       const cBody = document.getElementById("customersBody");
       let sumHours = 0, sumTotal = 0, sumPaid = 0, sumRemaining = 0;
 
@@ -592,8 +731,10 @@
             ? '<span class="badge badge-paid">مسدد</span>'
             : '<span class="badge badge-credit">أجل</span>';
 
+          const pinTd = isAdmin ? `<td class="mono">${escapeHtml(c.pin)}</td>` : "";
           const actionsTd = isAdmin
             ? `<td><div class="row-actions">
+                <a class="btn-sms" style="text-decoration:none;padding:8px 11px;border-radius:8px;font-weight:600;font-size:0.85rem;" href="${buildSmsLink(c)}">إرسال SMS</a>
                 <button type="button" class="btn-secondary" data-c-action="edit" data-index="${idx}">تعديل</button>
                 <button type="button" class="btn-danger" data-c-action="delete" data-index="${idx}">حذف</button>
               </div></td>`
@@ -601,6 +742,8 @@
 
           return `<tr>
             <td>${escapeHtml(c.name)}</td>
+            <td class="mono">${escapeHtml(c.phone || "-")}</td>
+            ${pinTd}
             <td>${escapeHtml(RATE_LABELS[c.rateKey] || c.rateKey)}</td>
             <td>${c.hours}</td>
             <td>${badge}</td>
@@ -618,6 +761,7 @@
       document.getElementById("sumRemaining").textContent = sumRemaining;
 
       document.getElementById("adminPanel").classList.toggle("hidden", !isAdmin);
+      renderCustomerPortal();
     }
 
     function syncStateToCloud(actionLabel) {
@@ -645,10 +789,17 @@
       modal.style.display = "flex";
       document.getElementById("pinInput").focus();
     }
+    function closePinModal() { document.getElementById("pinModal").style.display = "none"; }
 
-    function closePinModal() {
-      document.getElementById("pinModal").style.display = "none";
+    function openCustomerLoginModal() {
+      const modal = document.getElementById("customerLoginModal");
+      document.getElementById("loginPhoneInput").value = "";
+      document.getElementById("loginCustPinInput").value = "";
+      document.getElementById("customerLoginError").classList.add("hidden");
+      modal.style.display = "flex";
+      document.getElementById("loginPhoneInput").focus();
     }
+    function closeCustomerLoginModal() { document.getElementById("customerLoginModal").style.display = "none"; }
 
     function openEditBookingModal(index) {
       const b = state.bookings[index];
@@ -658,4 +809,247 @@
       document.getElementById("editCropInput").value = b.rateKey;
       document.getElementById("editSlotInput").value = b.slot;
       document.getElementById("editBookingModal").style.display = "flex";
-      document
+    }
+    function closeEditBookingModal() { editingBookingIndex = null; document.getElementById("editBookingModal").style.display = "none"; }
+
+    function openEditCustomerModal(index) {
+      const c = state.customers[index];
+      if (!c) return;
+      editingCustomerIndex = index;
+      document.getElementById("editCustName").value = c.name;
+      document.getElementById("editCustPhone").value = c.phone || "";
+      document.getElementById("editCustPin").value = c.pin || "";
+      document.getElementById("editCustRateKey").value = c.rateKey;
+      document.getElementById("editCustHours").value = c.hours;
+      document.getElementById("editCustStatus").value = c.status;
+      document.getElementById("editCustTotal").value = c.total;
+      document.getElementById("editCustPaid").value = c.paid;
+      document.getElementById("editCustomerModal").style.display = "flex";
+    }
+    function closeEditCustomerModal() { editingCustomerIndex = null; document.getElementById("editCustomerModal").style.display = "none"; }
+
+    function initFirebase(cfg) {
+      try {
+        if (!cfg.databaseURL || !cfg.projectId) {
+          setStatus("err", "إعدادات غير مكتملة");
+          return;
+        }
+        if (stateRef) { stateRef.off(); stateRef = null; }
+        if (fbApp && typeof fbApp.delete === "function") { fbApp.delete().catch(() => {}); }
+
+        setStatus("wait", "جاري الاتصال...");
+        fbApp = firebase.initializeApp({
+          apiKey: cfg.apiKey,
+          projectId: cfg.projectId,
+          databaseURL: cfg.databaseURL
+        }, "app_" + Date.now());
+
+        db = fbApp.database();
+
+        db.ref(".info/connected").on("value", (snap) => {
+          if (snap.val() === true) {
+            setStatus("ok", "متصل بـ Firebase");
+            logCloud("تم الاتصال بنجاح بـ Firebase Realtime Database");
+          } else {
+            setStatus("err", "غير متصل بالسحابة");
+          }
+        });
+
+        stateRef = db.ref("almanzoomah_state");
+        stateRef.on("value", (snap) => {
+          const val = snap.val();
+          if (val) {
+            state = {
+              prices: normalizePrices(val.prices),
+              bookings: normalizeBookings(val.bookings),
+              customers: normalizeCustomers(val.customers)
+            };
+            saveStateLocal();
+            render();
+            logCloud("تم استلام تحديث فوري من السحابة.");
+          }
+        }, (err) => {
+          setStatus("err", "خطأ صلاحيات");
+          logCloud("خطأ قراءة: " + err.message);
+        });
+      } catch (e) {
+        setStatus("err", "خطأ في الاتصال");
+        logCloud("استثناء: " + e.message);
+      }
+    }
+
+    document.getElementById("toggleAdminBtn").addEventListener("click", () => {
+      if (isAdmin) { isAdmin = false; closeEditBookingModal(); closeEditCustomerModal(); render(); }
+      else openPinModal();
+    });
+    document.getElementById("cancelPinBtn").addEventListener("click", closePinModal);
+    document.getElementById("confirmPinBtn").addEventListener("click", () => {
+      if (document.getElementById("pinInput").value.trim() === ADMIN_PASS) {
+        isAdmin = true;
+        closePinModal();
+        render();
+      } else {
+        document.getElementById("pinError").classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("customerPortalBtn").addEventListener("click", openCustomerLoginModal);
+    document.getElementById("cancelCustomerLoginBtn").addEventListener("click", closeCustomerLoginModal);
+    document.getElementById("confirmCustomerLoginBtn").addEventListener("click", () => {
+      const phone = normalizePhone(document.getElementById("loginPhoneInput").value);
+      const pin = document.getElementById("loginCustPinInput").value.trim();
+      const found = state.customers.find(c => normalizePhone(c.phone) === phone && String(c.pin) === pin);
+      if (found) {
+        loggedCustomerPhone = phone;
+        closeCustomerLoginModal();
+        render();
+      } else {
+        document.getElementById("customerLoginError").classList.remove("hidden");
+      }
+    });
+    document.getElementById("logoutCustomerBtn").addEventListener("click", () => {
+      loggedCustomerPhone = null;
+      render();
+    });
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        document.getElementById("tabBookings").classList.toggle("hidden", target !== "tabBookings");
+        document.getElementById("tabCustomers").classList.toggle("hidden", target !== "tabCustomers");
+        document.getElementById("tabCloud").classList.toggle("hidden", target !== "tabCloud");
+      });
+    });
+
+    document.getElementById("genPinBtn").addEventListener("click", () => {
+      document.getElementById("custPinInput").value = generatePin();
+    });
+
+    document.getElementById("savePricesBtn").addEventListener("click", () => {
+      const updated = {};
+      for (const k of PRICE_KEYS) updated[k] = Number(document.getElementById("in_" + k).value) || 0;
+      state.prices = updated;
+      syncStateToCloud("تحديث الأسعار");
+    });
+
+    document.getElementById("addBookingBtn").addEventListener("click", () => {
+      const farmer = document.getElementById("farmerInput").value.trim();
+      const rateKey = document.getElementById("cropInput").value;
+      const slot = document.getElementById("slotInput").value.trim();
+      if (!farmer || !slot) { setAdminMsg("يرجى إدخال اسم المزارع والموعد.", true); return; }
+      state.bookings.push({ id: "bk_" + Date.now(), farmer, rateKey, slot });
+      document.getElementById("farmerInput").value = "";
+      document.getElementById("slotInput").value = "";
+      syncStateToCloud("إضافة حجز");
+    });
+
+    document.getElementById("bookingsBody").addEventListener("click", (e) => {
+      if (!isAdmin) return;
+      const btn = e.target.closest("button[data-b-action]");
+      if (!btn) return;
+      const idx = Number(btn.dataset.index);
+      if (btn.dataset.bAction === "edit") openEditBookingModal(idx);
+      if (btn.dataset.bAction === "delete" && confirm(`هل تريد حذف حجز "${state.bookings[idx]?.farmer}"؟`)) {
+        state.bookings.splice(idx, 1);
+        syncStateToCloud("حذف حجز");
+      }
+    });
+
+    document.getElementById("cancelEditBookingBtn").addEventListener("click", closeEditBookingModal);
+    document.getElementById("saveEditBookingBtn").addEventListener("click", () => {
+      if (editingBookingIndex === null || !state.bookings[editingBookingIndex]) return;
+      const farmer = document.getElementById("editFarmerInput").value.trim();
+      const rateKey = document.getElementById("editCropInput").value;
+      const slot = document.getElementById("editSlotInput").value.trim();
+      if (!farmer || !slot) return;
+      state.bookings[editingBookingIndex] = { ...state.bookings[editingBookingIndex], farmer, rateKey, slot };
+      closeEditBookingModal();
+      syncStateToCloud("تعديل حجز");
+    });
+
+    document.getElementById("addCustomerBtn").addEventListener("click", () => {
+      const name = document.getElementById("custNameInput").value.trim();
+      const phone = normalizePhone(document.getElementById("custPhoneInput").value);
+      const pin = document.getElementById("custPinInput").value.trim() || generatePin();
+      const rateKey = document.getElementById("custRateKeyInput").value;
+      const hours = Math.max(0, Number(document.getElementById("custHoursInput").value) || 0);
+      const status = document.getElementById("custStatusInput").value === "paid" ? "paid" : "credit";
+      const rawTotal = document.getElementById("custTotalInput").value.trim();
+      const total = rawTotal !== "" ? Math.max(0, Number(rawTotal) || 0) : hours * (state.prices[rateKey] || 0);
+      const paid = status === "paid" ? total : Math.max(0, Number(document.getElementById("custPaidInput").value) || 0);
+      if (!name) { setAdminMsg("يرجى إدخال اسم الزبون.", true); return; }
+      state.customers.push({ id: "cu_" + Date.now(), name, phone, pin, rateKey, hours, status, total, paid });
+      document.getElementById("custNameInput").value = "";
+      document.getElementById("custPhoneInput").value = "";
+      document.getElementById("custPinInput").value = "";
+      document.getElementById("custHoursInput").value = "";
+      document.getElementById("custPaidInput").value = "";
+      document.getElementById("custTotalInput").value = "";
+      syncStateToCloud("إضافة زبون");
+    });
+
+    document.getElementById("customersBody").addEventListener("click", (e) => {
+      if (!isAdmin) return;
+      const btn = e.target.closest("button[data-c-action]");
+      if (!btn) return;
+      const idx = Number(btn.dataset.index);
+      if (btn.dataset.cAction === "edit") openEditCustomerModal(idx);
+      if (btn.dataset.cAction === "delete" && confirm(`هل تريد حذف سجل الزبون "${state.customers[idx]?.name}"؟`)) {
+        state.customers.splice(idx, 1);
+        syncStateToCloud("حذف زبون");
+      }
+    });
+
+    document.getElementById("cancelEditCustomerBtn").addEventListener("click", closeEditCustomerModal);
+    document.getElementById("saveEditCustomerBtn").addEventListener("click", () => {
+      if (editingCustomerIndex === null || !state.customers[editingCustomerIndex]) return;
+      const name = document.getElementById("editCustName").value.trim();
+      const phone = normalizePhone(document.getElementById("editCustPhone").value);
+      const pin = document.getElementById("editCustPin").value.trim() || generatePin();
+      const rateKey = document.getElementById("editCustRateKey").value;
+      const hours = Math.max(0, Number(document.getElementById("editCustHours").value) || 0);
+      const status = document.getElementById("editCustStatus").value === "paid" ? "paid" : "credit";
+      const total = Math.max(0, Number(document.getElementById("editCustTotal").value) || 0);
+      const paid = status === "paid" ? total : Math.max(0, Number(document.getElementById("editCustPaid").value) || 0);
+      if (!name) return;
+      state.customers[editingCustomerIndex] = { ...state.customers[editingCustomerIndex], name, phone, pin, rateKey, hours, status, total, paid };
+      closeEditCustomerModal();
+      syncStateToCloud("تعديل زبون");
+    });
+
+    document.getElementById("saveCloudBtn").addEventListener("click", () => {
+      const cfg = {
+        apiKey: document.getElementById("fbApiKey").value.trim(),
+        projectId: document.getElementById("fbProjectId").value.trim(),
+        databaseURL: document.getElementById("fbDbUrl").value.trim()
+      };
+      localStorage.setItem(STORAGE_FB_KEY, JSON.stringify(cfg));
+      document.getElementById("cloudMsg").textContent = "تم حفظ الإعدادات وجاري تفعيل الربط...";
+      initFirebase(cfg);
+    });
+
+    document.getElementById("pushCloudBtn").addEventListener("click", () => {
+      if (!db) {
+        document.getElementById("cloudMsg").innerHTML = '<span class="err-text">فعّل الربط أولاً قبل الدفع.</span>';
+        return;
+      }
+      db.ref("almanzoomah_state").set(state)
+        .then(() => {
+          document.getElementById("cloudMsg").textContent = "تم دفع البيانات للسحابة بنجاح.";
+          logCloud("تم دفع البيانات الحالية إلى almanzoomah_state");
+        })
+        .catch((err) => {
+          document.getElementById("cloudMsg").innerHTML = `<span class="err-text">فشل الدفع: ${escapeHtml(err.message)}</span>`;
+          logCloud("فشل الدفع: " + err.message);
+        });
+    });
+
+    const initialCfg = loadFbConfig();
+    fillFbInputs(initialCfg);
+    render();
+    initFirebase(initialCfg);
+  </script>
+</body>
+</html>
