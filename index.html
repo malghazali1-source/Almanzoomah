@@ -50,7 +50,7 @@
     table { width: 100%; border-collapse: collapse; }
     th, td { border: 1px solid var(--border); padding: 10px; text-align: right; }
     th { background: #f8fafc; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
     label { display: block; font-size: 0.86rem; color: var(--muted); margin-bottom: 4px; }
     input, select {
       width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem;
@@ -89,13 +89,19 @@
       <table>
         <thead>
           <tr>
-            <th>نوع المحصول</th>
+            <th>المحصول</th>
+            <th>المنطقة</th>
+            <th>المصدر</th>
             <th>التسعيرة</th>
           </tr>
         </thead>
         <tbody id="pricesBody">
-          <tr><td>الحبوب والفواكه والبن</td><td id="priceFruitCell">-</td></tr>
-          <tr><td>القات</td><td id="priceQatCell">-</td></tr>
+          <tr><td>القات</td><td>وادي</td><td>طاقة شمسية</td><td id="p_qat_valley_solar">3000</td></tr>
+          <tr><td>القات</td><td>وادي</td><td>ماكينة ديزل</td><td id="p_qat_valley_diesel">3500</td></tr>
+          <tr><td>القات</td><td>مرتفعات</td><td>طاقة شمسية</td><td id="p_qat_high_solar">4000</td></tr>
+          <tr><td>القات</td><td>مرتفعات</td><td>ماكينة ديزل</td><td id="p_qat_high_diesel">4500</td></tr>
+          <tr><td>الزرع</td><td>وادي</td><td>طاقة شمسية</td><td id="p_crop_valley_solar">2000</td></tr>
+          <tr><td>الزرع</td><td>وادي</td><td>ماكينة ديزل</td><td id="p_crop_valley_diesel">3000</td></tr>
         </tbody>
       </table>
     </section>
@@ -106,7 +112,7 @@
         <thead>
           <tr>
             <th>المزارع</th>
-            <th>المحصول</th>
+            <th>الفئة / المصدر</th>
             <th>الموعد</th>
           </tr>
         </thead>
@@ -126,12 +132,28 @@
       <div id="tabBookings">
         <div class="grid">
           <div>
-            <label for="priceFruitInput">تسعيرة الحبوب والفواكه والبن</label>
-            <input id="priceFruitInput" type="number" min="0" step="50" />
+            <label for="in_qat_valley_solar">القات - وادي - طاقة شمسية</label>
+            <input id="in_qat_valley_solar" type="number" min="0" step="50" />
           </div>
           <div>
-            <label for="priceQatInput">تسعيرة القات</label>
-            <input id="priceQatInput" type="number" min="0" step="50" />
+            <label for="in_qat_valley_diesel">القات - وادي - ماكينة ديزل</label>
+            <input id="in_qat_valley_diesel" type="number" min="0" step="50" />
+          </div>
+          <div>
+            <label for="in_qat_high_solar">القات - مرتفعات - طاقة شمسية</label>
+            <input id="in_qat_high_solar" type="number" min="0" step="50" />
+          </div>
+          <div>
+            <label for="in_qat_high_diesel">القات - مرتفعات - ماكينة ديزل</label>
+            <input id="in_qat_high_diesel" type="number" min="0" step="50" />
+          </div>
+          <div>
+            <label for="in_crop_valley_solar">الزرع - وادي - طاقة شمسية</label>
+            <input id="in_crop_valley_solar" type="number" min="0" step="50" />
+          </div>
+          <div>
+            <label for="in_crop_valley_diesel">الزرع - وادي - ماكينة ديزل</label>
+            <input id="in_crop_valley_diesel" type="number" min="0" step="50" />
           </div>
         </div>
         <div style="margin-top: 10px;">
@@ -146,10 +168,14 @@
             <input id="farmerInput" type="text" placeholder="مثال: أحمد" />
           </div>
           <div>
-            <label for="cropInput">المحصول</label>
+            <label for="cropInput">الفئة / المصدر</label>
             <select id="cropInput">
-              <option value="الحبوب والفواكه والبن">الحبوب والفواكه والبن</option>
-              <option value="القات">القات</option>
+              <option value="القات - وادي - طاقة شمسية">القات - وادي - طاقة شمسية</option>
+              <option value="القات - وادي - ماكينة ديزل">القات - وادي - ماكينة ديزل</option>
+              <option value="القات - مرتفعات - طاقة شمسية">القات - مرتفعات - طاقة شمسية</option>
+              <option value="القات - مرتفعات - ماكينة ديزل">القات - مرتفعات - ماكينة ديزل</option>
+              <option value="الزرع - وادي - طاقة شمسية">الزرع - وادي - طاقة شمسية</option>
+              <option value="الزرع - وادي - ماكينة ديزل">الزرع - وادي - ماكينة ديزل</option>
             </select>
           </div>
           <div>
@@ -206,7 +232,7 @@
 
   <script>
     const ADMIN_PASS = "1234";
-    const STORAGE_STATE_KEY = "almanzoomah_state";
+    const STORAGE_STATE_KEY = "almanzoomah_state_v2";
     const STORAGE_FB_KEY = "almanzoomah_fb_cfg";
 
     const DEFAULT_FB = {
@@ -215,9 +241,26 @@
       databaseURL: "https://almanzoomah-default-rtdb.firebaseio.com"
     };
 
+    const PRICE_KEYS = [
+      "qat_valley_solar",
+      "qat_valley_diesel",
+      "qat_high_solar",
+      "qat_high_diesel",
+      "crop_valley_solar",
+      "crop_valley_diesel"
+    ];
+
+    const DEFAULT_PRICES = {
+      qat_valley_solar: 3000,
+      qat_valley_diesel: 3500,
+      qat_high_solar: 4000,
+      qat_high_diesel: 4500,
+      crop_valley_solar: 2000,
+      crop_valley_diesel: 3000
+    };
+
     const DEFAULT_STATE = {
-      priceFruit: 1500,
-      priceQat: 2500,
+      prices: { ...DEFAULT_PRICES },
       bookings: []
     };
 
@@ -227,17 +270,27 @@
     let db = null;
     let stateRef = null;
 
+    function normalizePrices(rawPrices) {
+      const out = { ...DEFAULT_PRICES };
+      if (!rawPrices || typeof rawPrices !== "object") return out;
+      for (const k of PRICE_KEYS) {
+        if (rawPrices[k] !== undefined && rawPrices[k] !== null && !Number.isNaN(Number(rawPrices[k]))) {
+          out[k] = Number(rawPrices[k]);
+        }
+      }
+      return out;
+    }
+
     function loadState() {
       try {
         const raw = JSON.parse(localStorage.getItem(STORAGE_STATE_KEY) || "null");
-        if (!raw) return { ...DEFAULT_STATE };
+        if (!raw) return { prices: { ...DEFAULT_PRICES }, bookings: [] };
         return {
-          priceFruit: Number(raw.priceFruit) || DEFAULT_STATE.priceFruit,
-          priceQat: Number(raw.priceQat) || DEFAULT_STATE.priceQat,
+          prices: normalizePrices(raw.prices),
           bookings: Array.isArray(raw.bookings) ? raw.bookings : []
         };
       } catch (_) {
-        return { ...DEFAULT_STATE };
+        return { prices: { ...DEFAULT_PRICES }, bookings: [] };
       }
     }
 
@@ -275,8 +328,12 @@
     }
 
     function render() {
-      document.getElementById("priceFruitCell").textContent = state.priceFruit;
-      document.getElementById("priceQatCell").textContent = state.priceQat;
+      for (const k of PRICE_KEYS) {
+        const cell = document.getElementById("p_" + k);
+        const inp = document.getElementById("in_" + k);
+        if (cell) cell.textContent = state.prices[k];
+        if (inp) inp.value = state.prices[k];
+      }
 
       const body = document.getElementById("bookingsBody");
       if (!state.bookings.length) {
@@ -287,8 +344,6 @@
         ).join("");
       }
 
-      document.getElementById("priceFruitInput").value = state.priceFruit;
-      document.getElementById("priceQatInput").value = state.priceQat;
       document.getElementById("adminPanel").classList.toggle("hidden", !isAdmin);
     }
 
@@ -348,10 +403,9 @@
         stateRef = db.ref("almanzoomah_state");
         stateRef.on("value", (snap) => {
           const val = snap.val();
-          if (val) {
+          if (val && val.prices) {
             state = {
-              priceFruit: Number(val.priceFruit) || state.priceFruit,
-              priceQat: Number(val.priceQat) || state.priceQat,
+              prices: normalizePrices(val.prices),
               bookings: Array.isArray(val.bookings) ? val.bookings : []
             };
             saveStateLocal();
@@ -400,8 +454,11 @@
     });
 
     document.getElementById("savePricesBtn").addEventListener("click", () => {
-      state.priceFruit = Number(document.getElementById("priceFruitInput").value) || 0;
-      state.priceQat = Number(document.getElementById("priceQatInput").value) || 0;
+      const updated = {};
+      for (const k of PRICE_KEYS) {
+        updated[k] = Number(document.getElementById("in_" + k).value) || 0;
+      }
+      state.prices = updated;
       saveStateLocal();
       render();
     });
