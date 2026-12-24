@@ -3,299 +3,452 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منظومة محمد ناجي الغزالي</title>
+  <title>منظومة محمد ناجي الغزالي - إدارة وتنظيم توزيع المياه</title>
   <style>
     :root {
+      --bg: #f4f7f6;
+      --card: #ffffff;
       --primary: #0f766e;
       --primary-dark: #115e59;
-      --bg: #f8fafc;
-      --card: #ffffff;
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
       --ok: #16a34a;
-      --warn: #d97706;
+      --warn: #eab308;
       --err: #dc2626;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); }
     header {
       background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-      color: #fff; padding: 16px 20px; position: sticky; top: 0; z-index: 10;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+      color: #fff;
+      padding: 18px 16px;
     }
-    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .brand h1 { margin: 0; font-size: 1.25rem; }
-    .brand small { opacity: 0.9; font-size: 0.9rem; }
-    .status-badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 999px; font-size: 0.82rem;
+    .wrap { max-width: 960px; margin: 0 auto; padding: 16px; }
+    .top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .title h1 { margin: 0; font-size: 1.35rem; }
+    .title p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.9; }
+    .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.16); padding: 7px 12px; border-radius: 999px; font-size: 0.88rem;
     }
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: #facc15; display: inline-block; }
-    .dot.ok { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warn); display: inline-block; }
+    .dot.ok { background: #4ade80; }
     .dot.err { background: #f87171; }
-    main { max-width: 900px; margin: 16px auto; padding: 0 12px 40px; }
+    button {
+      border: 0; border-radius: 8px; padding: 9px 14px; cursor: pointer; font-weight: 600; font-size: 0.92rem;
+    }
+    .btn-light { background: #fff; color: var(--primary-dark); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
-    .card h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--primary-dark); }
-    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
-    input, select, textarea {
-      width: 100%; padding: 9px 10px; border: 1px solid var(--border);
-      border-radius: 8px; font-size: 0.95rem; background: #fff;
+    h2 { margin: 0 0 12px; font-size: 1.1rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid var(--border); padding: 10px; text-align: right; }
+    th { background: #f8fafc; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.86rem; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem;
     }
-    button {
-      background: var(--primary); color: #fff; border: none; border-radius: 8px;
-      padding: 9px 14px; font-size: 0.92rem; cursor: pointer; font-weight: 600;
-    }
-    button:hover { background: var(--primary-dark); }
-    button.secondary { background: #e2e8f0; color: var(--text); }
-    button.danger { background: var(--err); color: #fff; }
-    .btn-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-    .hidden { display: none !important; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: right; }
-    th { background: #f1f5f9; color: var(--primary-dark); }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    .tab { background: #e2e8f0; color: var(--text); padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
     .tab.active { background: var(--primary); color: #fff; }
-    .log {
-      background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 8px;
-      font-size: 0.8rem; max-height: 140px; overflow-y: auto; direction: ltr; text-align: left;
-      margin-top: 10px; white-space: pre-wrap;
+    .hidden { display: none; }
+    pre {
+      background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px;
+      font-size: 0.82rem; max-height: 220px; overflow: auto; direction: ltr; text-align: left;
     }
+    .msg { margin-top: 8px; font-size: 0.9rem; color: var(--primary-dark); }
+    .err-text { color: var(--err); }
   </style>
 </head>
 <body>
-
-<header>
-  <div class="header-top">
-    <div class="brand">
-      <h1>منظومة محمد ناجي الغزالي</h1>
-      <small>ماشاءالله — إدارة وتنظيم توزيع المياه</small>
-    </div>
-    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-      <div class="status-badge">
-        <span id="connDot" class="dot"></span>
-        <span id="connText">جاري الاتصال...</span>
+  <header>
+    <div class="wrap top-bar">
+      <div class="title">
+        <h1>منظومة محمد ناجي الغزالي</h1>
+        <p>ماشاءالله — إدارة وتنظيم توزيع المياه</p>
       </div>
-      <button id="authBtn" class="secondary" onclick="toggleAdminModal()">تبديل الدخول</button>
+      <div class="actions">
+        <span class="status-pill">
+          <span id="connDot" class="dot"></span>
+          <span id="connText">جاري الاتصال...</span>
+        </span>
+        <button id="toggleAdminBtn" type="button" class="btn-light">تبديل الدخول</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <h2>الأسعار المعتمدة</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>نوع المحصول</th>
+            <th>التسعيرة</th>
+          </tr>
+        </thead>
+        <tbody id="pricesBody">
+          <tr><td>الحبوب والفواكه والبن</td><td id="priceFruitCell">-</td></tr>
+          <tr><td>القات</td><td id="priceQatCell">-</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>جدول الحجوزات الحالي</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>المزارع</th>
+            <th>المحصول</th>
+            <th>الموعد</th>
+          </tr>
+        </thead>
+        <tbody id="bookingsBody">
+          <tr><td colspan="3">لا توجد حجوزات حالياً</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="adminPanel" class="card hidden">
+      <h2>لوحة الإدارة</h2>
+      <div class="tabs">
+        <button type="button" class="btn-secondary tab active" data-tab="tabBookings">إدارة الحجوزات والأسعار</button>
+        <button type="button" class="btn-secondary tab" data-tab="tabCloud">الربط السحابي</button>
+      </div>
+
+      <div id="tabBookings">
+        <div class="grid">
+          <div>
+            <label for="priceFruitInput">تسعيرة الحبوب والفواكه والبن</label>
+            <input id="priceFruitInput" type="number" min="0" step="50" />
+          </div>
+          <div>
+            <label for="priceQatInput">تسعيرة القات</label>
+            <input id="priceQatInput" type="number" min="0" step="50" />
+          </div>
+        </div>
+        <div style="margin-top: 10px;">
+          <button id="savePricesBtn" type="button" class="btn-primary">حفظ الأسعار محلياً</button>
+        </div>
+
+        <hr style="border:0;border-top:1px solid var(--border);margin:16px 0;" />
+
+        <div class="grid">
+          <div>
+            <label for="farmerInput">اسم المزارع</label>
+            <input id="farmerInput" type="text" placeholder="مثال: أحمد" />
+          </div>
+          <div>
+            <label for="cropInput">المحصول</label>
+            <select id="cropInput">
+              <option value="الحبوب والفواكه والبن">الحبوب والفواكه والبن</option>
+              <option value="القات">القات</option>
+            </select>
+          </div>
+          <div>
+            <label for="slotInput">الموعد</label>
+            <input id="slotInput" type="text" placeholder="مثال: غداً 8:00 ص" />
+          </div>
+        </div>
+        <div style="margin-top: 10px;">
+          <button id="addBookingBtn" type="button" class="btn-primary">إضافة حجز</button>
+        </div>
+      </div>
+
+      <div id="tabCloud" class="hidden">
+        <div class="grid">
+          <div>
+            <label for="fbApiKey">API Key</label>
+            <input id="fbApiKey" type="text" />
+          </div>
+          <div>
+            <label for="fbProjectId">Project ID</label>
+            <input id="fbProjectId" type="text" />
+          </div>
+          <div>
+            <label for="fbDbUrl">Database URL</label>
+            <input id="fbDbUrl" type="text" />
+          </div>
+        </div>
+        <div class="actions" style="margin-top: 12px;">
+          <button id="saveCloudBtn" type="button" class="btn-primary">حفظ الإعدادات وتفعيل الربط</button>
+          <button id="pushCloudBtn" type="button" class="btn-secondary">دفع البيانات الحالية للسحابة الآن</button>
+        </div>
+        <div id="cloudMsg" class="msg"></div>
+        <pre id="cloudLog"></pre>
+      </div>
+    </section>
+  </main>
+
+  <div id="pinModal" class="hidden" style="position:fixed;inset:0;background:rgba(15,23,42,0.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50;">
+    <div class="card" style="width:100%;max-width:340px;margin:0;">
+      <h2>دخول الإدارة</h2>
+      <label for="pinInput">أدخل رمز الدخول (PIN)</label>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="1234" />
+      <div id="pinError" class="msg err-text hidden">الرمز غير صحيح</div>
+      <div class="actions" style="margin-top:12px;">
+        <button id="confirmPinBtn" type="button" class="btn-primary">دخول</button>
+        <button id="cancelPinBtn" type="button" class="btn-secondary">إلغاء</button>
+      </div>
     </div>
   </div>
-</header>
 
-<main>
-  <!-- لوحة المالك -->
-  <section id="adminPanel" class="card hidden">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h2 style="margin:0;">لوحة تحكم المالك</h2>
-      <button class="danger" onclick="logoutAdmin()">خروج المالك</button>
-    </div>
-    <div class="tabs">
-      <div class="tab active" onclick="showTab('cloudTab', this)">الربط السحابي</div>
-      <div class="tab" onclick="showTab('pricesTab', this)">تعديل الأسعار</div>
-      <div class="tab" onclick="showTab('bookingTab', this)">إدارة الحجوزات</div>
-    </div>
+  <!-- Firebase SDK (Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-    <div id="cloudTab">
-      <div class="row">
-        <div>
-          <label>API Key</label>
-          <input id="fbApiKey" type="text" dir="ltr" />
-        </div>
-        <div>
-          <label>Project ID</label>
-          <input id="fbProjectId" type="text" dir="ltr" />
-        </div>
-      </div>
-      <div style="margin-top:8px;">
-        <label>Database URL</label>
-        <input id="fbDbUrl" type="text" dir="ltr" />
-      </div>
-      <div class="btn-bar">
-        <button onclick="saveAndConnectFirebase()">حفظ الإعدادات وتفعيل الربط</button>
-        <button class="secondary" onclick="pushStateToCloud()">دفع البيانات الحالية للسحابة الآن</button>
-      </div>
-      <div id="cloudLog" class="log">جاهز...</div>
-    </div>
+  <script>
+    const ADMIN_PASS = "1234";
+    const STORAGE_STATE_KEY = "almanzoomah_state";
+    const STORAGE_FB_KEY = "almanzoomah_fb_cfg";
 
-    <div id="pricesTab" class="hidden">
-      <div class="row">
-        <div>
-          <label>سعر سقي الحبوب والفواكه (ريال/ساعة)</label>
-          <input id="priceFruit" type="number" />
-        </div>
-        <div>
-          <label>سعر سقي القات (ريال/ساعة)</label>
-          <input id="priceQat" type="number" />
-        </div>
-      </div>
-      <div class="btn-bar">
-        <button onclick="savePrices()">حفظ الأسعار ومزامنتها</button>
-      </div>
-    </div>
+    const DEFAULT_FB = {
+      apiKey: "AIzaSyBme7Q3xt1JX3veTHG9aZEa-4bfcSq2qd8",
+      projectId: "almanzoomah",
+      databaseURL: "https://almanzoomah-default-rtdb.firebaseio.com"
+    };
 
-    <div id="bookingTab" class="hidden">
-      <div class="row">
-        <div>
-          <label>اسم المزارع / الزبون</label>
-          <input id="bName" type="text" placeholder="مثال: أحمد" />
-        </div>
-        <div>
-          <label>نوع المحصول</label>
-          <select id="bCrop">
-            <option value="حبوب وفواكه">حبوب وفواكه</option>
-            <option value="بن">بن</option>
-            <option value="قات">قات</option>
-          </select>
-        </div>
-        <div>
-          <label>الموعد / الملاحظة</label>
-          <input id="bTime" type="text" placeholder="مثال: غداً 8 صباحاً" />
-        </div>
-      </div>
-      <div class="btn-bar">
-        <button onclick="addBooking()">إضافة حجز جديد</button>
-      </div>
-    </div>
-  </section>
+    const DEFAULT_STATE = {
+      priceFruit: 1500,
+      priceQat: 2500,
+      bookings: []
+    };
 
-  <!-- عرض الأسعار للزبائن -->
-  <section class="card">
-    <h2>الأسعار المعتمدة</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>نوع المحصول</th>
-          <th>التسعيرة</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>الحبوب والفواكه والبن</td>
-          <td id="showPriceFruit">-</td>
-        </tr>
-        <tr>
-          <td>القات</td>
-          <td id="showPriceQat">-</td>
-        </tr>
-      </tbody>
-    </table>
-  </section>
+    let state = loadState();
+    let isAdmin = false;
+    let fbApp = null;
+    let db = null;
+    let stateRef = null;
 
-  <!-- جدول الحجوزات -->
-  <section class="card">
-    <h2>جدول الحجوزات الحالي</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>المزارع</th>
-          <th>المحصول</th>
-          <th>الموعد</th>
-          <th id="thAction" class="hidden">إجراء</th>
-        </tr>
-      </thead>
-      <tbody id="bookingsBody"></tbody>
-    </table>
-  </section>
-</main>
+    function loadState() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_STATE_KEY) || "null");
+        if (!raw) return { ...DEFAULT_STATE };
+        return {
+          priceFruit: Number(raw.priceFruit) || DEFAULT_STATE.priceFruit,
+          priceQat: Number(raw.priceQat) || DEFAULT_STATE.priceQat,
+          bookings: Array.isArray(raw.bookings) ? raw.bookings : []
+        };
+      } catch (_) {
+        return { ...DEFAULT_STATE };
+      }
+    }
 
-<!-- نافذة كلمة المرور -->
-<div id="loginModal" class="hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:50;">
-  <div class="card" style="width:90%; max-width:340px;">
-    <h2>دخول المالك</h2>
-    <label>أدخل رمز الدخول</label>
-    <input id="adminPin" type="password" placeholder="****" />
-    <div class="btn-bar">
-      <button onclick="verifyAdmin()">دخول</button>
-      <button class="secondary" onclick="toggleAdminModal()">إلغاء</button>
-    </div>
-  </div>
-</div>
+    function saveStateLocal() {
+      localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state));
+    }
 
-<!-- Firebase SDK -->
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    function logCloud(msg) {
+      const el = document.getElementById("cloudLog");
+      if (!el) return;
+      const time = new Date().toLocaleTimeString();
+      el.textContent = `[${time}] ${msg}\n` + el.textContent;
+    }
 
-<script>
-  const ADMIN_PASS = "1234";
-  const DEFAULT_FB = {
-    apiKey: "AIzaSyBme7Q3xt1JX3veTHG9aZEa-4bfcSq2qd8",
-    projectId: "almanzoomah",
-    databaseURL: "https://almanzoomah-default-rtdb.firebaseio.com"
-  };
+    function setStatus(mode, text) {
+      const dot = document.getElementById("connDot");
+      const label = document.getElementById("connText");
+      dot.className = "dot " + (mode === "ok" ? "ok" : mode === "err" ? "err" : "");
+      label.textContent = text;
+    }
 
-  let state = JSON.parse(localStorage.getItem("almanzoomah_state")) || {
-    priceFruit: 1500,
-    priceQat: 2500,
-    bookings: []
-  };
+    function loadFbConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_FB_KEY) || "null");
+        return { ...DEFAULT_FB, ...(saved || {}) };
+      } catch (_) {
+        return { ...DEFAULT_FB };
+      }
+    }
 
-  let isAdmin = false;
-  let db = null;
-  let fbApp = null;
+    function fillFbInputs(cfg) {
+      document.getElementById("fbApiKey").value = cfg.apiKey || "";
+      document.getElementById("fbProjectId").value = cfg.projectId || "";
+      document.getElementById("fbDbUrl").value = cfg.databaseURL || "";
+    }
 
-  function logCloud(msg) {
-    const el = document.getElementById("cloudLog");
-    const time = new Date().toLocaleTimeString();
-    el.textContent = `[${time}] ${msg}\n` + el.textContent;
-  }
+    function render() {
+      document.getElementById("priceFruitCell").textContent = state.priceFruit;
+      document.getElementById("priceQatCell").textContent = state.priceQat;
 
-  function setStatus(ok, text) {
-    const dot = document.getElementById("connDot");
-    dot.className = "dot " + (ok === true ? "ok" : ok === false ? "err" : "");
-    document.getElementById("connText").textContent = text;
-  }
+      const body = document.getElementById("bookingsBody");
+      if (!state.bookings.length) {
+        body.innerHTML = '<tr><td colspan="3">لا توجد حجوزات حالياً</td></tr>';
+      } else {
+        body.innerHTML = state.bookings.map(b =>
+          `<tr><td>${escapeHtml(b.farmer)}</td><td>${escapeHtml(b.crop)}</td><td>${escapeHtml(b.slot)}</td></tr>`
+        ).join("");
+      }
 
-  function loadFbInputs() {
-    const saved = JSON.parse(localStorage.getItem("almanzoomah_fb")) || DEFAULT_FB;
-    document.getElementById("fbApiKey").value = saved.apiKey;
-    document.getElementById("fbProjectId").value = saved.projectId;
-    document.getElementById("fbDbUrl").value = saved.databaseURL;
-    return saved;
-  }
+      document.getElementById("priceFruitInput").value = state.priceFruit;
+      document.getElementById("priceQatInput").value = state.priceQat;
+      document.getElementById("adminPanel").classList.toggle("hidden", !isAdmin);
+    }
 
-  function initFirebase(cfg) {
-    try {
-      if (!cfg.databaseURL || !cfg.projectId) {
-        setStatus(false, "إعدادات غير مكتملة");
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function openPinModal() {
+      const modal = document.getElementById("pinModal");
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinError").classList.add("hidden");
+      modal.style.display = "flex";
+      modal.classList.remove("hidden");
+      document.getElementById("pinInput").focus();
+    }
+
+    function closePinModal() {
+      const modal = document.getElementById("pinModal");
+      modal.style.display = "none";
+      modal.classList.add("hidden");
+    }
+
+    function initFirebase(cfg) {
+      try {
+        if (!cfg.databaseURL || !cfg.projectId) {
+          setStatus("err", "إعدادات غير مكتملة");
+          return;
+        }
+        if (stateRef) {
+          stateRef.off();
+          stateRef = null;
+        }
+        if (fbApp && typeof fbApp.delete === "function") {
+          fbApp.delete().catch(() => {});
+        }
+
+        setStatus("wait", "جاري الاتصال...");
+        fbApp = firebase.initializeApp({
+          apiKey: cfg.apiKey,
+          projectId: cfg.projectId,
+          databaseURL: cfg.databaseURL
+        }, "app_" + Date.now());
+
+        db = fbApp.database();
+
+        db.ref(".info/connected").on("value", (snap) => {
+          if (snap.val() === true) {
+            setStatus("ok", "متصل بـ Firebase");
+            logCloud("تم الاتصال بنجاح بـ Firebase Realtime Database");
+          } else {
+            setStatus("err", "غير متصل بالسحابة");
+          }
+        });
+
+        stateRef = db.ref("almanzoomah_state");
+        stateRef.on("value", (snap) => {
+          const val = snap.val();
+          if (val) {
+            state = {
+              priceFruit: Number(val.priceFruit) || state.priceFruit,
+              priceQat: Number(val.priceQat) || state.priceQat,
+              bookings: Array.isArray(val.bookings) ? val.bookings : []
+            };
+            saveStateLocal();
+            render();
+            logCloud("تم استلام تحديث فوري من السحابة.");
+          }
+        }, (err) => {
+          setStatus("err", "خطأ صلاحيات");
+          logCloud("خطأ قراءة: " + err.message);
+        });
+      } catch (e) {
+        setStatus("err", "خطأ في الاتصال");
+        logCloud("استثناء: " + e.message);
+      }
+    }
+
+    document.getElementById("toggleAdminBtn").addEventListener("click", () => {
+      if (isAdmin) {
+        isAdmin = false;
+        render();
+      } else {
+        openPinModal();
+      }
+    });
+
+    document.getElementById("cancelPinBtn").addEventListener("click", closePinModal);
+    document.getElementById("confirmPinBtn").addEventListener("click", () => {
+      const val = document.getElementById("pinInput").value.trim();
+      if (val === ADMIN_PASS) {
+        isAdmin = true;
+        closePinModal();
+        render();
+      } else {
+        document.getElementById("pinError").classList.remove("hidden");
+      }
+    });
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        document.getElementById("tabBookings").classList.toggle("hidden", target !== "tabBookings");
+        document.getElementById("tabCloud").classList.toggle("hidden", target !== "tabCloud");
+      });
+    });
+
+    document.getElementById("savePricesBtn").addEventListener("click", () => {
+      state.priceFruit = Number(document.getElementById("priceFruitInput").value) || 0;
+      state.priceQat = Number(document.getElementById("priceQatInput").value) || 0;
+      saveStateLocal();
+      render();
+    });
+
+    document.getElementById("addBookingBtn").addEventListener("click", () => {
+      const farmer = document.getElementById("farmerInput").value.trim();
+      const crop = document.getElementById("cropInput").value;
+      const slot = document.getElementById("slotInput").value.trim();
+      if (!farmer || !slot) return;
+      state.bookings.push({ farmer, crop, slot });
+      document.getElementById("farmerInput").value = "";
+      document.getElementById("slotInput").value = "";
+      saveStateLocal();
+      render();
+    });
+
+    document.getElementById("saveCloudBtn").addEventListener("click", () => {
+      const cfg = {
+        apiKey: document.getElementById("fbApiKey").value.trim(),
+        projectId: document.getElementById("fbProjectId").value.trim(),
+        databaseURL: document.getElementById("fbDbUrl").value.trim()
+      };
+      localStorage.setItem(STORAGE_FB_KEY, JSON.stringify(cfg));
+      document.getElementById("cloudMsg").textContent = "تم حفظ الإعدادات وجاري تفعيل الربط...";
+      initFirebase(cfg);
+    });
+
+    document.getElementById("pushCloudBtn").addEventListener("click", () => {
+      if (!db) {
+        document.getElementById("cloudMsg").innerHTML = '<span class="err-text">فعّل الربط أولاً قبل الدفع.</span>';
         return;
       }
-      if (fbApp) { fbApp.delete().catch(()=>{}); }
-      fbApp = firebase.initializeApp({
-        apiKey: cfg.apiKey,
-        projectId: cfg.projectId,
-        databaseURL: cfg.databaseURL
-      }, "app_" + Date.now());
-      db = fbApp.database();
+      db.ref("almanzoomah_state").set(state)
+        .then(() => {
+          document.getElementById("cloudMsg").textContent = "تم دفع البيانات للسحابة بنجاح.";
+          logCloud("تم دفع البيانات الحالية إلى almanzoomah_state");
+        })
+        .catch((err) => {
+          document.getElementById("cloudMsg").innerHTML = `<span class="err-text">فشل الدفع: ${escapeHtml(err.message)}</span>`;
+          logCloud("فشل الدفع: " + err.message);
+        });
+    });
 
-      db.ref(".info/connected").on("value", (snap) => {
-        if (snap.val() === true) {
-          setStatus(true, "متصل بـ Firebase");
-          logCloud("تم الاتصال بنجاح بـ Firebase Realtime Database.");
-        } else {
-          setStatus(false, "غير متصل بالسحابة");
-        }
-      });
-
-      db.ref("almanzoomah_state").on("value", (snap) => {
-        const val = snap.val();
-        if (val) {
-          state = val;
-          if (!Array.isArray(state.bookings)) state.bookings = [];
-          localStorage.setItem("almanzoomah_state", JSON.stringify(state));
-          render();
-          logCloud("تم استلام تحديث فوري من السحابة.");
-        }
-      }, (err) => {
-        setStatus(false, "خطأ صلاحيات");
-        logCloud("خطأ قراءة: " + err.message);
-      });
-    } catch (e) {
-      setStatus(false, "خطأ في الاتصال");
-      logCloud("استثناء: " + e.message);
-    }
-  }
-
+    const initialCfg = loadFbConfig();
+    fillFbInputs(initialCfg);
+    render();
+    initFirebase(initialCfg);
+  </script>
+</body>
+</html>
