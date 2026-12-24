@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منظومة محمد ناجي الغزالي</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --err: #dc2626;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; padding: 16px 20px; position: sticky; top: 0; z-index: 10;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 1.25rem; }
+    .brand small { opacity: 0.9; font-size: 0.9rem; }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 999px; font-size: 0.82rem;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #facc15; display: inline-block; }
+    .dot.ok { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+    .dot.err { background: #f87171; }
+    main { max-width: 900px; margin: 16px auto; padding: 0 12px 40px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--primary-dark); }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 9px 10px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.95rem; background: #fff;
+    }
+    button {
+      background: var(--primary); color: #fff; border: none; border-radius: 8px;
+      padding: 9px 14px; font-size: 0.92rem; cursor: pointer; font-weight: 600;
+    }
+    button:hover { background: var(--primary-dark); }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    button.danger { background: var(--err); color: #fff; }
+    .btn-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .hidden { display: none !important; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: right; }
+    th { background: #f1f5f9; color: var(--primary-dark); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tab { background: #e2e8f0; color: var(--text); padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
+    .tab.active { background: var(--primary); color: #fff; }
+    .log {
+      background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 8px;
+      font-size: 0.8rem; max-height: 140px; overflow-y: auto; direction: ltr; text-align: left;
+      margin-top: 10px; white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <h1>منظومة محمد ناجي الغزالي</h1>
+      <small>ماشاءالله — إدارة وتنظيم توزيع المياه</small>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <div class="status-badge">
+        <span id="connDot" class="dot"></span>
+        <span id="connText">جاري الاتصال...</span>
+      </div>
+      <button id="authBtn" class="secondary" onclick="toggleAdminModal()">تبديل الدخول</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- لوحة المالك -->
+  <section id="adminPanel" class="card hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="margin:0;">لوحة تحكم المالك</h2>
+      <button class="danger" onclick="logoutAdmin()">خروج المالك</button>
+    </div>
+    <div class="tabs">
+      <div class="tab active" onclick="showTab('cloudTab', this)">الربط السحابي</div>
+      <div class="tab" onclick="showTab('pricesTab', this)">تعديل الأسعار</div>
+      <div class="tab" onclick="showTab('bookingTab', this)">إدارة الحجوزات</div>
+    </div>
+
+    <div id="cloudTab">
+      <div class="row">
+        <div>
+          <label>API Key</label>
+          <input id="fbApiKey" type="text" dir="ltr" />
+        </div>
+        <div>
+          <label>Project ID</label>
+          <input id="fbProjectId" type="text" dir="ltr" />
+        </div>
+      </div>
+      <div style="margin-top:8px;">
+        <label>Database URL</label>
+        <input id="fbDbUrl" type="text" dir="ltr" />
+      </div>
+      <div class="btn-bar">
+        <button onclick="saveAndConnectFirebase()">حفظ الإعدادات وتفعيل الربط</button>
+        <button class="secondary" onclick="pushStateToCloud()">دفع البيانات الحالية للسحابة الآن</button>
+      </div>
+      <div id="cloudLog" class="log">جاهز...</div>
+    </div>
+
+    <div id="pricesTab" class="hidden">
+      <div class="row">
+        <div>
+          <label>سعر سقي الحبوب والفواكه (ريال/ساعة)</label>
+          <input id="priceFruit" type="number" />
+        </div>
+        <div>
+          <label>سعر سقي القات (ريال/ساعة)</label>
+          <input id="priceQat" type="number" />
+        </div>
+      </div>
+      <div class="btn-bar">
+        <button onclick="savePrices()">حفظ الأسعار ومزامنتها</button>
+      </div>
+    </div>
+
+    <div id="bookingTab" class="hidden">
+      <div class="row">
+        <div>
+          <label>اسم المزارع / الزبون</label>
+          <input id="bName" type="text" placeholder="مثال: أحمد" />
+        </div>
+        <div>
+          <label>نوع المحصول</label>
+          <select id="bCrop">
+            <option value="حبوب وفواكه">حبوب وفواكه</option>
+            <option value="بن">بن</option>
+            <option value="قات">قات</option>
+          </select>
+        </div>
+        <div>
+          <label>الموعد / الملاحظة</label>
+          <input id="bTime" type="text" placeholder="مثال: غداً 8 صباحاً" />
+        </div>
+      </div>
+      <div class="btn-bar">
+        <button onclick="addBooking()">إضافة حجز جديد</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- عرض الأسعار للزبائن -->
+  <section class="card">
+    <h2>الأسعار المعتمدة</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>نوع المحصول</th>
+          <th>التسعيرة</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>الحبوب والفواكه والبن</td>
+          <td id="showPriceFruit">-</td>
+        </tr>
+        <tr>
+          <td>القات</td>
+          <td id="showPriceQat">-</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- جدول الحجوزات -->
+  <section class="card">
+    <h2>جدول الحجوزات الحالي</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>المزارع</th>
+          <th>المحصول</th>
+          <th>الموعد</th>
+          <th id="thAction" class="hidden">إجراء</th>
+        </tr>
+      </thead>
+      <tbody id="bookingsBody"></tbody>
+    </table>
+  </section>
+</main>
+
+<!-- نافذة كلمة المرور -->
+<div id="loginModal" class="hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:50;">
+  <div class="card" style="width:90%; max-width:340px;">
+    <h2>دخول المالك</h2>
+    <label>أدخل رمز الدخول</label>
+    <input id="adminPin" type="password" placeholder="****" />
+    <div class="btn-bar">
+      <button onclick="verifyAdmin()">دخول</button>
+      <button class="secondary" onclick="toggleAdminModal()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+  const ADMIN_PASS = "1234";
+  const DEFAULT_FB = {
+    apiKey: "AIzaSyBme7Q3xt1JX3veTHG9aZEa-4bfcSq2qd8",
+    projectId: "almanzoomah",
+    databaseURL: "https://almanzoomah-default-rtdb.firebaseio.com"
+  };
+
+  let state = JSON.parse(localStorage.getItem("almanzoomah_state")) || {
+    priceFruit: 1500,
+    priceQat: 2500,
+    bookings: []
+  };
+
+  let isAdmin = false;
+  let db = null;
+  let fbApp = null;
+
+  function logCloud(msg) {
+    const el = document.getElementById("cloudLog");
+    const time = new Date().toLocaleTimeString();
+    el.textContent = `[${time}] ${msg}\n` + el.textContent;
+  }
+
+  function setStatus(ok, text) {
+    const dot = document.getElementById("connDot");
+    dot.className = "dot " + (ok === true ? "ok" : ok === false ? "err" : "");
+    document.getElementById("connText").textContent = text;
+  }
+
+  function loadFbInputs() {
+    const saved = JSON.parse(localStorage.getItem("almanzoomah_fb")) || DEFAULT_FB;
+    document.getElementById("fbApiKey").value = saved.apiKey;
+    document.getElementById("fbProjectId").value = saved.projectId;
+    document.getElementById("fbDbUrl").value = saved.databaseURL;
+    return saved;
+  }
+
+  function initFirebase(cfg) {
+    try {
+      if (!cfg.databaseURL || !cfg.projectId) {
+        setStatus(false, "إعدادات غير مكتملة");
+        return;
+      }
+      if (fbApp) { fbApp.delete().catch(()=>{}); }
+      fbApp = firebase.initializeApp({
+        apiKey: cfg.apiKey,
+        projectId: cfg.projectId,
+        databaseURL: cfg.databaseURL
+      }, "app_" + Date.now());
+      db = fbApp.database();
+
+      db.ref(".info/connected").on("value", (snap) => {
+        if (snap.val() === true) {
+          setStatus(true, "متصل بـ Firebase");
+          logCloud("تم الاتصال بنجاح بـ Firebase Realtime Database.");
+        } else {
+          setStatus(false, "غير متصل بالسحابة");
+        }
+      });
+
+      db.ref("almanzoomah_state").on("value", (snap) => {
+        const val = snap.val();
+        if (val) {
+          state = val;
+          if (!Array.isArray(state.bookings)) state.bookings = [];
+          localStorage.setItem("almanzoomah_state", JSON.stringify(state));
+          render();
+          logCloud("تم استلام تحديث فوري من السحابة.");
+        }
+      }, (err) => {
+        setStatus(false, "خطأ صلاحيات");
+        logCloud("خطأ قراءة: " + err.message);
+      });
+    } catch (e) {
+      setStatus(false, "خطأ في الاتصال");
+      logCloud("استثناء: " + e.message);
+    }
+  }
+
