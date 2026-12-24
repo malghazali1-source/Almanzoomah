@@ -24,7 +24,7 @@
       color: #fff;
       padding: 18px 16px;
     }
-    .wrap { max-width: 960px; margin: 0 auto; padding: 16px; }
+    .wrap { max-width: 1060px; margin: 0 auto; padding: 16px; }
     .top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
     .title h1 { margin: 0; font-size: 1.35rem; }
     .title p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.9; }
@@ -37,20 +37,23 @@
     .dot.ok { background: #4ade80; }
     .dot.err { background: #f87171; }
     button {
-      border: 0; border-radius: 8px; padding: 9px 14px; cursor: pointer; font-weight: 600; font-size: 0.92rem;
+      border: 0; border-radius: 8px; padding: 8px 13px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
     }
     .btn-light { background: #fff; color: var(--primary-dark); }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-danger { background: #fee2e2; color: var(--err); }
+    .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
       padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
     h2 { margin: 0 0 12px; font-size: 1.1rem; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { border: 1px solid var(--border); padding: 10px; text-align: right; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 620px; }
+    th, td { border: 1px solid var(--border); padding: 9px 10px; text-align: right; }
     th { background: #f8fafc; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
     label { display: block; font-size: 0.86rem; color: var(--muted); margin-bottom: 4px; }
     input, select {
       width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem;
@@ -64,6 +67,17 @@
     }
     .msg { margin-top: 8px; font-size: 0.9rem; color: var(--primary-dark); }
     .err-text { color: var(--err); }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; display: inline-block; }
+    .badge-paid { background: #dcfce7; color: #166534; }
+    .badge-credit { background: #fef9c3; color: #854d0e; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .stat { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .stat span { display: block; font-size: 0.8rem; color: var(--muted); }
+    .stat strong { font-size: 1.05rem; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
   </style>
 </head>
 <body>
@@ -86,46 +100,81 @@
   <main class="wrap">
     <section class="card">
       <h2>الأسعار المعتمدة</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>المحصول</th>
-            <th>المنطقة</th>
-            <th>المصدر</th>
-            <th>التسعيرة</th>
-          </tr>
-        </thead>
-        <tbody id="pricesBody">
-          <tr><td>القات</td><td>وادي</td><td>طاقة شمسية</td><td id="p_qat_valley_solar">3000</td></tr>
-          <tr><td>القات</td><td>وادي</td><td>ماكينة ديزل</td><td id="p_qat_valley_diesel">3500</td></tr>
-          <tr><td>القات</td><td>مرتفعات</td><td>طاقة شمسية</td><td id="p_qat_high_solar">4000</td></tr>
-          <tr><td>القات</td><td>مرتفعات</td><td>ماكينة ديزل</td><td id="p_qat_high_diesel">4500</td></tr>
-          <tr><td>الزرع</td><td>وادي</td><td>طاقة شمسية</td><td id="p_crop_valley_solar">2000</td></tr>
-          <tr><td>الزرع</td><td>وادي</td><td>ماكينة ديزل</td><td id="p_crop_valley_diesel">3000</td></tr>
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>المحصول</th>
+              <th>المنطقة</th>
+              <th>المصدر</th>
+              <th>التسعيرة</th>
+            </tr>
+          </thead>
+          <tbody id="pricesBody">
+            <tr><td>القات</td><td>وادي</td><td>طاقة شمسية</td><td id="p_qat_valley_solar">3000</td></tr>
+            <tr><td>القات</td><td>وادي</td><td>ماكينة ديزل</td><td id="p_qat_valley_diesel">3500</td></tr>
+            <tr><td>القات</td><td>مرتفعات</td><td>طاقة شمسية</td><td id="p_qat_high_solar">4000</td></tr>
+            <tr><td>القات</td><td>مرتفعات</td><td>ماكينة ديزل</td><td id="p_qat_high_diesel">4500</td></tr>
+            <tr><td>الزرع</td><td>وادي</td><td>طاقة شمسية</td><td id="p_crop_valley_solar">2000</td></tr>
+            <tr><td>الزرع</td><td>وادي</td><td>ماكينة ديزل</td><td id="p_crop_valley_diesel">3000</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section class="card">
       <h2>جدول الحجوزات الحالي</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>المزارع</th>
-            <th>الفئة / المصدر</th>
-            <th>الموعد</th>
-          </tr>
-        </thead>
-        <tbody id="bookingsBody">
-          <tr><td colspan="3">لا توجد حجوزات حالياً</td></tr>
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>المزارع</th>
+              <th>الفئة / المصدر</th>
+              <th>الموعد</th>
+              <th id="actionsHeader" class="hidden">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="bookingsBody">
+            <tr><td colspan="3">لا توجد حجوزات حالياً</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>سجل الزبائن وساعات الري والحسابات</h2>
+      <div class="summary-grid">
+        <div class="stat"><span>إجمالي ساعات الري</span><strong id="sumHours">0</strong></div>
+        <div class="stat"><span>إجمالي المبالغ</span><strong id="sumTotal">0</strong></div>
+        <div class="stat"><span>إجمالي المدفوع</span><strong id="sumPaid">0</strong></div>
+        <div class="stat"><span>إجمالي المتبقي (أجل)</span><strong id="sumRemaining">0</strong></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الزبون</th>
+              <th>الفئة / المصدر</th>
+              <th>الساعات</th>
+              <th>الحالة</th>
+              <th>الإجمالي</th>
+              <th>المدفوع</th>
+              <th>المتبقي</th>
+              <th id="customersActionsHeader" class="hidden">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="customersBody">
+            <tr><td colspan="7">لا توجد سجلات زبائن حالياً</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section id="adminPanel" class="card hidden">
       <h2>لوحة الإدارة</h2>
       <div class="tabs">
-        <button type="button" class="btn-secondary tab active" data-tab="tabBookings">إدارة الحجوزات والأسعار</button>
+        <button type="button" class="btn-secondary tab active" data-tab="tabBookings">الحجوزات والأسعار</button>
+        <button type="button" class="btn-secondary tab" data-tab="tabCustomers">الزبائن وساعات الري</button>
         <button type="button" class="btn-secondary tab" data-tab="tabCloud">الربط السحابي</button>
       </div>
 
@@ -157,7 +206,7 @@
           </div>
         </div>
         <div style="margin-top: 10px;">
-          <button id="savePricesBtn" type="button" class="btn-primary">حفظ الأسعار محلياً</button>
+          <button id="savePricesBtn" type="button" class="btn-primary">حفظ ومزامنة الأسعار</button>
         </div>
 
         <hr style="border:0;border-top:1px solid var(--border);margin:16px 0;" />
@@ -170,12 +219,12 @@
           <div>
             <label for="cropInput">الفئة / المصدر</label>
             <select id="cropInput">
-              <option value="القات - وادي - طاقة شمسية">القات - وادي - طاقة شمسية</option>
-              <option value="القات - وادي - ماكينة ديزل">القات - وادي - ماكينة ديزل</option>
-              <option value="القات - مرتفعات - طاقة شمسية">القات - مرتفعات - طاقة شمسية</option>
-              <option value="القات - مرتفعات - ماكينة ديزل">القات - مرتفعات - ماكينة ديزل</option>
-              <option value="الزرع - وادي - طاقة شمسية">الزرع - وادي - طاقة شمسية</option>
-              <option value="الزرع - وادي - ماكينة ديزل">الزرع - وادي - ماكينة ديزل</option>
+              <option value="qat_valley_solar">القات - وادي - طاقة شمسية</option>
+              <option value="qat_valley_diesel">القات - وادي - ماكينة ديزل</option>
+              <option value="qat_high_solar">القات - مرتفعات - طاقة شمسية</option>
+              <option value="qat_high_diesel">القات - مرتفعات - ماكينة ديزل</option>
+              <option value="crop_valley_solar">الزرع - وادي - طاقة شمسية</option>
+              <option value="crop_valley_diesel">الزرع - وادي - ماكينة ديزل</option>
             </select>
           </div>
           <div>
@@ -184,7 +233,49 @@
           </div>
         </div>
         <div style="margin-top: 10px;">
-          <button id="addBookingBtn" type="button" class="btn-primary">إضافة حجز</button>
+          <button id="addBookingBtn" type="button" class="btn-primary">إضافة حجز ومزامنة</button>
+        </div>
+      </div>
+
+      <div id="tabCustomers" class="hidden">
+        <div class="grid">
+          <div>
+            <label for="custNameInput">اسم الزبون</label>
+            <input id="custNameInput" type="text" placeholder="مثال: علي الغزالي" />
+          </div>
+          <div>
+            <label for="custRateKeyInput">الفئة / المصدر</label>
+            <select id="custRateKeyInput">
+              <option value="qat_valley_solar">القات - وادي - طاقة شمسية</option>
+              <option value="qat_valley_diesel">القات - وادي - ماكينة ديزل</option>
+              <option value="qat_high_solar">القات - مرتفعات - طاقة شمسية</option>
+              <option value="qat_high_diesel">القات - مرتفعات - ماكينة ديزل</option>
+              <option value="crop_valley_solar">الزرع - وادي - طاقة شمسية</option>
+              <option value="crop_valley_diesel">الزرع - وادي - ماكينة ديزل</option>
+            </select>
+          </div>
+          <div>
+            <label for="custHoursInput">ساعات الري</label>
+            <input id="custHoursInput" type="number" min="0" step="0.5" placeholder="مثال: 2" />
+          </div>
+          <div>
+            <label for="custStatusInput">حالة السداد</label>
+            <select id="custStatusInput">
+              <option value="credit">أجل</option>
+              <option value="paid">مسدد</option>
+            </select>
+          </div>
+          <div>
+            <label for="custPaidInput">المقدم / المدفوع</label>
+            <input id="custPaidInput" type="number" min="0" step="50" placeholder="0" />
+          </div>
+          <div>
+            <label for="custTotalInput">الإجمالي (تلقائي أو تعديل يدوي)</label>
+            <input id="custTotalInput" type="number" min="0" step="50" placeholder="تلقائي" />
+          </div>
+        </div>
+        <div style="margin-top: 10px;">
+          <button id="addCustomerBtn" type="button" class="btn-primary">إضافة زبون وتسجيل الري</button>
         </div>
       </div>
 
@@ -210,18 +301,95 @@
         <div id="cloudMsg" class="msg"></div>
         <pre id="cloudLog"></pre>
       </div>
+
+      <div id="adminMsg" class="msg"></div>
     </section>
   </main>
 
-  <div id="pinModal" class="hidden" style="position:fixed;inset:0;background:rgba(15,23,42,0.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50;">
+  <div id="pinModal" class="modal-backdrop">
     <div class="card" style="width:100%;max-width:340px;margin:0;">
       <h2>دخول الإدارة</h2>
       <label for="pinInput">أدخل رمز الدخول (PIN)</label>
-      <input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="1234" />
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="5956" />
       <div id="pinError" class="msg err-text hidden">الرمز غير صحيح</div>
       <div class="actions" style="margin-top:12px;">
         <button id="confirmPinBtn" type="button" class="btn-primary">دخول</button>
         <button id="cancelPinBtn" type="button" class="btn-secondary">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editBookingModal" class="modal-backdrop">
+    <div class="card" style="width:100%;max-width:420px;margin:0;">
+      <h2>تعديل الحجز</h2>
+      <div style="margin-bottom:10px;">
+        <label for="editFarmerInput">اسم المزارع</label>
+        <input id="editFarmerInput" type="text" />
+      </div>
+      <div style="margin-bottom:10px;">
+        <label for="editCropInput">الفئة / المصدر</label>
+        <select id="editCropInput">
+          <option value="qat_valley_solar">القات - وادي - طاقة شمسية</option>
+          <option value="qat_valley_diesel">القات - وادي - ماكينة ديزل</option>
+          <option value="qat_high_solar">القات - مرتفعات - طاقة شمسية</option>
+          <option value="qat_high_diesel">القات - مرتفعات - ماكينة ديزل</option>
+          <option value="crop_valley_solar">الزرع - وادي - طاقة شمسية</option>
+          <option value="crop_valley_diesel">الزرع - وادي - ماكينة ديزل</option>
+        </select>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label for="editSlotInput">الموعد</label>
+        <input id="editSlotInput" type="text" />
+      </div>
+      <div class="actions">
+        <button id="saveEditBookingBtn" type="button" class="btn-primary">حفظ التعديل</button>
+        <button id="cancelEditBookingBtn" type="button" class="btn-secondary">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editCustomerModal" class="modal-backdrop">
+    <div class="card" style="width:100%;max-width:460px;margin:0;">
+      <h2>تعديل سجل الزبون والري</h2>
+      <div class="grid">
+        <div>
+          <label for="editCustName">اسم الزبون</label>
+          <input id="editCustName" type="text" />
+        </div>
+        <div>
+          <label for="editCustRateKey">الفئة / المصدر</label>
+          <select id="editCustRateKey">
+            <option value="qat_valley_solar">القات - وادي - طاقة شمسية</option>
+            <option value="qat_valley_diesel">القات - وادي - ماكينة ديزل</option>
+            <option value="qat_high_solar">القات - مرتفعات - طاقة شمسية</option>
+            <option value="qat_high_diesel">القات - مرتفعات - ماكينة ديزل</option>
+            <option value="crop_valley_solar">الزرع - وادي - طاقة شمسية</option>
+            <option value="crop_valley_diesel">الزرع - وادي - ماكينة ديزل</option>
+          </select>
+        </div>
+        <div>
+          <label for="editCustHours">ساعات الري</label>
+          <input id="editCustHours" type="number" min="0" step="0.5" />
+        </div>
+        <div>
+          <label for="editCustStatus">حالة السداد</label>
+          <select id="editCustStatus">
+            <option value="credit">أجل</option>
+            <option value="paid">مسدد</option>
+          </select>
+        </div>
+        <div>
+          <label for="editCustTotal">الإجمالي</label>
+          <input id="editCustTotal" type="number" min="0" step="50" />
+        </div>
+        <div>
+          <label for="editCustPaid">المقدم / المدفوع</label>
+          <input id="editCustPaid" type="number" min="0" step="50" />
+        </div>
+      </div>
+      <div class="actions" style="margin-top:12px;">
+        <button id="saveEditCustomerBtn" type="button" class="btn-primary">حفظ التعديل</button>
+        <button id="cancelEditCustomerBtn" type="button" class="btn-secondary">إلغاء</button>
       </div>
     </div>
   </div>
@@ -231,8 +399,8 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
   <script>
-    const ADMIN_PASS = "1234";
-    const STORAGE_STATE_KEY = "almanzoomah_state_v2";
+    const ADMIN_PASS = "5956";
+    const STORAGE_STATE_KEY = "almanzoomah_state_v3";
     const STORAGE_FB_KEY = "almanzoomah_fb_cfg";
 
     const DEFAULT_FB = {
@@ -241,14 +409,16 @@
       databaseURL: "https://almanzoomah-default-rtdb.firebaseio.com"
     };
 
-    const PRICE_KEYS = [
-      "qat_valley_solar",
-      "qat_valley_diesel",
-      "qat_high_solar",
-      "qat_high_diesel",
-      "crop_valley_solar",
-      "crop_valley_diesel"
-    ];
+    const RATE_LABELS = {
+      qat_valley_solar: "القات - وادي - طاقة شمسية",
+      qat_valley_diesel: "القات - وادي - ماكينة ديزل",
+      qat_high_solar: "القات - مرتفعات - طاقة شمسية",
+      qat_high_diesel: "القات - مرتفعات - ماكينة ديزل",
+      crop_valley_solar: "الزرع - وادي - طاقة شمسية",
+      crop_valley_diesel: "الزرع - وادي - ماكينة ديزل"
+    };
+
+    const PRICE_KEYS = Object.keys(RATE_LABELS);
 
     const DEFAULT_PRICES = {
       qat_valley_solar: 3000,
@@ -259,13 +429,10 @@
       crop_valley_diesel: 3000
     };
 
-    const DEFAULT_STATE = {
-      prices: { ...DEFAULT_PRICES },
-      bookings: []
-    };
-
     let state = loadState();
     let isAdmin = false;
+    let editingBookingIndex = null;
+    let editingCustomerIndex = null;
     let fbApp = null;
     let db = null;
     let stateRef = null;
@@ -281,21 +448,64 @@
       return out;
     }
 
+    function normalizeBookings(raw) {
+      if (!Array.isArray(raw)) return [];
+      return raw.filter(Boolean).map((b, i) => ({
+        id: b.id || ("bk_" + i + "_" + Date.now()),
+        farmer: String(b.farmer || ""),
+        rateKey: RATE_LABELS[b.rateKey] ? b.rateKey : "qat_valley_solar",
+        slot: String(b.slot || "")
+      }));
+    }
+
+    function normalizeCustomers(raw) {
+      if (!Array.isArray(raw)) return [];
+      return raw.filter(Boolean).map((c, i) => {
+        const rateKey = RATE_LABELS[c.rateKey] ? c.rateKey : "qat_valley_solar";
+        const hours = Math.max(0, Number(c.hours) || 0);
+        const total = c.total !== undefined && c.total !== null && !Number.isNaN(Number(c.total))
+          ? Math.max(0, Number(c.total))
+          : hours * (state?.prices?.[rateKey] ?? DEFAULT_PRICES[rateKey]);
+        const status = c.status === "paid" ? "paid" : "credit";
+        const paid = status === "paid"
+          ? total
+          : Math.max(0, Number(c.paid) || 0);
+        return {
+          id: c.id || ("cu_" + i + "_" + Date.now()),
+          name: String(c.name || ""),
+          rateKey,
+          hours,
+          status,
+          total,
+          paid
+        };
+      });
+    }
+
     function loadState() {
       try {
         const raw = JSON.parse(localStorage.getItem(STORAGE_STATE_KEY) || "null");
-        if (!raw) return { prices: { ...DEFAULT_PRICES }, bookings: [] };
+        if (!raw) return { prices: { ...DEFAULT_PRICES }, bookings: [], customers: [] };
+        const prices = normalizePrices(raw.prices);
         return {
-          prices: normalizePrices(raw.prices),
-          bookings: Array.isArray(raw.bookings) ? raw.bookings : []
+          prices,
+          bookings: normalizeBookings(raw.bookings),
+          customers: normalizeCustomers(raw.customers)
         };
       } catch (_) {
-        return { prices: { ...DEFAULT_PRICES }, bookings: [] };
+        return { prices: { ...DEFAULT_PRICES }, bookings: [], customers: [] };
       }
     }
 
     function saveStateLocal() {
       localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state));
+    }
+
+    function setAdminMsg(text, isErr = false) {
+      const el = document.getElementById("adminMsg");
+      if (!el) return;
+      el.className = "msg" + (isErr ? " err-text" : "");
+      el.textContent = text;
     }
 
     function logCloud(msg) {
@@ -327,6 +537,12 @@
       document.getElementById("fbDbUrl").value = cfg.databaseURL || "";
     }
 
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
     function render() {
       for (const k of PRICE_KEYS) {
         const cell = document.getElementById("p_" + k);
@@ -335,22 +551,91 @@
         if (inp) inp.value = state.prices[k];
       }
 
-      const body = document.getElementById("bookingsBody");
+      document.getElementById("actionsHeader").classList.toggle("hidden", !isAdmin);
+      const bColSpan = isAdmin ? 4 : 3;
+      const bBody = document.getElementById("bookingsBody");
       if (!state.bookings.length) {
-        body.innerHTML = '<tr><td colspan="3">لا توجد حجوزات حالياً</td></tr>';
+        bBody.innerHTML = `<tr><td colspan="${bColSpan}">لا توجد حجوزات حالياً</td></tr>`;
       } else {
-        body.innerHTML = state.bookings.map(b =>
-          `<tr><td>${escapeHtml(b.farmer)}</td><td>${escapeHtml(b.crop)}</td><td>${escapeHtml(b.slot)}</td></tr>`
-        ).join("");
+        bBody.innerHTML = state.bookings.map((b, idx) => {
+          const actionsTd = isAdmin
+            ? `<td><div class="row-actions">
+                <button type="button" class="btn-secondary" data-b-action="edit" data-index="${idx}">تعديل</button>
+                <button type="button" class="btn-danger" data-b-action="delete" data-index="${idx}">حذف</button>
+              </div></td>`
+            : "";
+          return `<tr>
+            <td>${escapeHtml(b.farmer)}</td>
+            <td>${escapeHtml(RATE_LABELS[b.rateKey] || b.rateKey)}</td>
+            <td>${escapeHtml(b.slot)}</td>
+            ${actionsTd}
+          </tr>`;
+        }).join("");
       }
+
+      document.getElementById("customersActionsHeader").classList.toggle("hidden", !isAdmin);
+      const cColSpan = isAdmin ? 8 : 7;
+      const cBody = document.getElementById("customersBody");
+      let sumHours = 0, sumTotal = 0, sumPaid = 0, sumRemaining = 0;
+
+      if (!state.customers.length) {
+        cBody.innerHTML = `<tr><td colspan="${cColSpan}">لا توجد سجلات زبائن حالياً</td></tr>`;
+      } else {
+        cBody.innerHTML = state.customers.map((c, idx) => {
+          const remaining = Math.max(0, Number(c.total) - Number(c.paid));
+          sumHours += Number(c.hours) || 0;
+          sumTotal += Number(c.total) || 0;
+          sumPaid += Number(c.paid) || 0;
+          sumRemaining += remaining;
+
+          const badge = c.status === "paid"
+            ? '<span class="badge badge-paid">مسدد</span>'
+            : '<span class="badge badge-credit">أجل</span>';
+
+          const actionsTd = isAdmin
+            ? `<td><div class="row-actions">
+                <button type="button" class="btn-secondary" data-c-action="edit" data-index="${idx}">تعديل</button>
+                <button type="button" class="btn-danger" data-c-action="delete" data-index="${idx}">حذف</button>
+              </div></td>`
+            : "";
+
+          return `<tr>
+            <td>${escapeHtml(c.name)}</td>
+            <td>${escapeHtml(RATE_LABELS[c.rateKey] || c.rateKey)}</td>
+            <td>${c.hours}</td>
+            <td>${badge}</td>
+            <td>${c.total}</td>
+            <td>${c.paid}</td>
+            <td>${remaining}</td>
+            ${actionsTd}
+          </tr>`;
+        }).join("");
+      }
+
+      document.getElementById("sumHours").textContent = sumHours;
+      document.getElementById("sumTotal").textContent = sumTotal;
+      document.getElementById("sumPaid").textContent = sumPaid;
+      document.getElementById("sumRemaining").textContent = sumRemaining;
 
       document.getElementById("adminPanel").classList.toggle("hidden", !isAdmin);
     }
 
-    function escapeHtml(str) {
-      return String(str || "").replace(/[&<>"']/g, m => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
+    function syncStateToCloud(actionLabel) {
+      saveStateLocal();
+      render();
+      if (!db) {
+        setAdminMsg("تم الحفظ محلياً (السحابة غير متصلة حالياً).", true);
+        return;
+      }
+      db.ref("almanzoomah_state").set(state)
+        .then(() => {
+          setAdminMsg(`تمت مزامنة (${actionLabel}) مع السحابة.`);
+          logCloud(`مزامنة ناجحة (${actionLabel})`);
+        })
+        .catch((err) => {
+          setAdminMsg(`فشلت المزامنة: ${err.message}`, true);
+          logCloud(`فشل مزامنة (${actionLabel}): ${err.message}`);
+        });
     }
 
     function openPinModal() {
@@ -358,154 +643,19 @@
       document.getElementById("pinInput").value = "";
       document.getElementById("pinError").classList.add("hidden");
       modal.style.display = "flex";
-      modal.classList.remove("hidden");
       document.getElementById("pinInput").focus();
     }
 
     function closePinModal() {
-      const modal = document.getElementById("pinModal");
-      modal.style.display = "none";
-      modal.classList.add("hidden");
+      document.getElementById("pinModal").style.display = "none";
     }
 
-    function initFirebase(cfg) {
-      try {
-        if (!cfg.databaseURL || !cfg.projectId) {
-          setStatus("err", "إعدادات غير مكتملة");
-          return;
-        }
-        if (stateRef) {
-          stateRef.off();
-          stateRef = null;
-        }
-        if (fbApp && typeof fbApp.delete === "function") {
-          fbApp.delete().catch(() => {});
-        }
-
-        setStatus("wait", "جاري الاتصال...");
-        fbApp = firebase.initializeApp({
-          apiKey: cfg.apiKey,
-          projectId: cfg.projectId,
-          databaseURL: cfg.databaseURL
-        }, "app_" + Date.now());
-
-        db = fbApp.database();
-
-        db.ref(".info/connected").on("value", (snap) => {
-          if (snap.val() === true) {
-            setStatus("ok", "متصل بـ Firebase");
-            logCloud("تم الاتصال بنجاح بـ Firebase Realtime Database");
-          } else {
-            setStatus("err", "غير متصل بالسحابة");
-          }
-        });
-
-        stateRef = db.ref("almanzoomah_state");
-        stateRef.on("value", (snap) => {
-          const val = snap.val();
-          if (val && val.prices) {
-            state = {
-              prices: normalizePrices(val.prices),
-              bookings: Array.isArray(val.bookings) ? val.bookings : []
-            };
-            saveStateLocal();
-            render();
-            logCloud("تم استلام تحديث فوري من السحابة.");
-          }
-        }, (err) => {
-          setStatus("err", "خطأ صلاحيات");
-          logCloud("خطأ قراءة: " + err.message);
-        });
-      } catch (e) {
-        setStatus("err", "خطأ في الاتصال");
-        logCloud("استثناء: " + e.message);
-      }
-    }
-
-    document.getElementById("toggleAdminBtn").addEventListener("click", () => {
-      if (isAdmin) {
-        isAdmin = false;
-        render();
-      } else {
-        openPinModal();
-      }
-    });
-
-    document.getElementById("cancelPinBtn").addEventListener("click", closePinModal);
-    document.getElementById("confirmPinBtn").addEventListener("click", () => {
-      const val = document.getElementById("pinInput").value.trim();
-      if (val === ADMIN_PASS) {
-        isAdmin = true;
-        closePinModal();
-        render();
-      } else {
-        document.getElementById("pinError").classList.remove("hidden");
-      }
-    });
-
-    document.querySelectorAll(".tab").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        const target = btn.dataset.tab;
-        document.getElementById("tabBookings").classList.toggle("hidden", target !== "tabBookings");
-        document.getElementById("tabCloud").classList.toggle("hidden", target !== "tabCloud");
-      });
-    });
-
-    document.getElementById("savePricesBtn").addEventListener("click", () => {
-      const updated = {};
-      for (const k of PRICE_KEYS) {
-        updated[k] = Number(document.getElementById("in_" + k).value) || 0;
-      }
-      state.prices = updated;
-      saveStateLocal();
-      render();
-    });
-
-    document.getElementById("addBookingBtn").addEventListener("click", () => {
-      const farmer = document.getElementById("farmerInput").value.trim();
-      const crop = document.getElementById("cropInput").value;
-      const slot = document.getElementById("slotInput").value.trim();
-      if (!farmer || !slot) return;
-      state.bookings.push({ farmer, crop, slot });
-      document.getElementById("farmerInput").value = "";
-      document.getElementById("slotInput").value = "";
-      saveStateLocal();
-      render();
-    });
-
-    document.getElementById("saveCloudBtn").addEventListener("click", () => {
-      const cfg = {
-        apiKey: document.getElementById("fbApiKey").value.trim(),
-        projectId: document.getElementById("fbProjectId").value.trim(),
-        databaseURL: document.getElementById("fbDbUrl").value.trim()
-      };
-      localStorage.setItem(STORAGE_FB_KEY, JSON.stringify(cfg));
-      document.getElementById("cloudMsg").textContent = "تم حفظ الإعدادات وجاري تفعيل الربط...";
-      initFirebase(cfg);
-    });
-
-    document.getElementById("pushCloudBtn").addEventListener("click", () => {
-      if (!db) {
-        document.getElementById("cloudMsg").innerHTML = '<span class="err-text">فعّل الربط أولاً قبل الدفع.</span>';
-        return;
-      }
-      db.ref("almanzoomah_state").set(state)
-        .then(() => {
-          document.getElementById("cloudMsg").textContent = "تم دفع البيانات للسحابة بنجاح.";
-          logCloud("تم دفع البيانات الحالية إلى almanzoomah_state");
-        })
-        .catch((err) => {
-          document.getElementById("cloudMsg").innerHTML = `<span class="err-text">فشل الدفع: ${escapeHtml(err.message)}</span>`;
-          logCloud("فشل الدفع: " + err.message);
-        });
-    });
-
-    const initialCfg = loadFbConfig();
-    fillFbInputs(initialCfg);
-    render();
-    initFirebase(initialCfg);
-  </script>
-</body>
-</html>
+    function openEditBookingModal(index) {
+      const b = state.bookings[index];
+      if (!b) return;
+      editingBookingIndex = index;
+      document.getElementById("editFarmerInput").value = b.farmer;
+      document.getElementById("editCropInput").value = b.rateKey;
+      document.getElementById("editSlotInput").value = b.slot;
+      document.getElementById("editBookingModal").style.display = "flex";
+      document
