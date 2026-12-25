@@ -89,3 +89,659 @@
     .box-soft { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
     .modal-card { width: 100%; max-width: 680px; max-height: 90vh; overflow: auto
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <script>
+    (function () {
+      const ADMIN_PASS = "5956";
+      const STORAGE_STATE_KEY = "almanzoomah_state_v10";
+      const STORAGE_FB_KEY = "almanzoomah_fb_cfg";
+      const APP_URL = "https://malghazali1-source.github.io/Almanzoomah/";
+      const HEADER_PHRASES = [
+        "﴿ماشاءالله﴾",
+        "﴿وَنَبِّئْهُمْ أَنَّ الْمَاءَ قِسْمَةٌ بَيْنَهُمْ ۖ كُلُّ شِرْبٍ مُحْتَضَرٌ﴾"
+      ];
+      const DEFAULT_FB = {
+        apiKey: "AIzaSyBme7Q3xt1JX3veTHG9aZEa-4bfcSq2qd8",
+        projectId: "almanzoomah",
+        databaseURL: "https://almanzoomah-default-rtdb.firebaseio.com"
+      };
+      const RATE_LABELS = {
+        qat_valley_solar: "القات - وادي - طاقة شمسية",
+        qat_valley_diesel: "القات - وادي - ماكينة ديزل",
+        qat_high_solar: "القات - مرتفعات - طاقة شمسية",
+        qat_high_diesel: "القات - مرتفعات - ماكينة ديزل",
+        crop_valley_solar: "الزرع - وادي - طاقة شمسية",
+        crop_valley_diesel: "الزرع - وادي - ماكينة ديزل"
+      };
+      const PRICE_KEYS = Object.keys(RATE_LABELS);
+      const DEFAULT_PRICES = {
+        qat_valley_solar: 3000, qat_valley_diesel: 3500, qat_high_solar: 4000,
+        qat_high_diesel: 4500, crop_valley_solar: 2000, crop_valley_diesel: 3000
+      };
+
+      let state = loadState();
+      let isOwnerAdmin = false;
+      let loggedCustomerPhone = null;
+      let selectedCustomerIndex = null;
+      let editingBookingIndex = null;
+      let editingCustomerIndex = null;
+      let fbApp = null, db = null, stateRef = null;
+
+      const byId = (id) => document.getElementById(id);
+      const normalizePhone = (p) => String(p || "").replace(/\D+/g, "");
+      const generatePin = () => String(Math.floor(1000 + Math.random() * 9000));
+      const normalizeStatus = (s) => (s === "paid" || s === "exempt" ? s : "credit");
+      const getLoggedCustomerObj = () => {
+        if (!loggedCustomerPhone) return null;
+        return state.customers.find((c) => normalizePhone(c.phone) === loggedCustomerPhone) || null;
+      };
+      const canManage = () => {
+        if (isOwnerAdmin) return true;
+        const c = getLoggedCustomerObj();
+        return Boolean(c && c.role === "supervisor");
+      };
+      const currentActorName = () => {
+        if (isOwnerAdmin) return "المالك";
+        const c = getLoggedCustomerObj();
+        if (c) return `مشرف: ${c.name}`;
+        return "زائر";
+      };
+      const nowIsoLocal = () => {
+        const d = new Date();
+        d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+        return d.toISOString().slice(0, 16);
+      };
+      const escapeHtml = (str) => String(str || "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+
+      function getStatusBadge(status) {
+        if (status === "paid") return '<span class="badge badge-paid">مسدد</span>';
+        if (status === "exempt") return '<span class="badge badge-exempt">معفي</span>';
+        return '<span class="badge badge-credit">أجل</span>';
+      }
+
+      function normalizePrices(raw) {
+        const out = { ...DEFAULT_PRICES };
+        if (!raw || typeof raw !== "object") return out;
+        for (const k of PRICE_KEYS) {
+          if (raw[k] !== undefined && raw[k] !== null && !Number.isNaN(Number(raw[k]))) out[k] = Number(raw[k]);
+        }
+        return out;
+      }
+
+      function normalizeBookings(raw) {
+        if (!Array.isArray(raw)) return [];
+        return raw.filter(Boolean).map((b, i) => ({
+          id: b.id || `bk_${i}_${Date.now()}`,
+          farmer: String(b.farmer || ""),
+          rateKey: RATE_LABELS[b.rateKey] ? b.rateKey : "qat_valley_solar",
+          slot: String(b.slot || "")
+        }));
+      }
+
+      function normalizeLogs(raw) {
+        if (!Array.isArray(raw)) return [];
+        return raw.filter(Boolean).map((l) => ({
+          time: String(l.time || new Date().toLocaleString("ar-YE")),
+          text: String(l.text || "")
+        }));
+      }
+
+      function normalizeAudit(raw) {
+        if (!Array.isArray(raw)) return [];
+        return raw.filter(Boolean).map((a) => ({
+          time: String(a.time || new Date().toLocaleString("ar-YE")),
+          actor: String(a.actor || "المالك"),
+          action: String(a.action || ""),
+          before: String(a.before || "-"),
+          after: String(a.after || "-")
+        }));
+      }
+
+      function normalizeCustomers(raw) {
+        if (!Array.isArray(raw)) return [];
+        return raw.filter(Boolean).map((c, i) => ({
+          id: c.id || `cu_${i}_${Date.now()}`,
+          name: String(c.name || ""),
+          phone: normalizePhone(c.phone || ""),
+          pin: String(c.pin || generatePin()),
+          role: c.role === "supervisor" ? "supervisor" : "customer",
+          rateKey: RATE_LABELS[c.rateKey] ? c.rateKey : "qat_valley_solar",
+          dayHours: Math.max(0, Number(c.dayHours ?? c.hours) || 0),
+          nightHours: Math.max(0, Number(c.nightHours) || 0),
+          status: normalizeStatus(c.status),
+          paid: Math.max(0, Number(c.paid) || 0),
+          extraDiscountType: c.extraDiscountType === "percent" ? "percent" : "amount",
+          extraDiscountVal: Math.max(0, Number(c.extraDiscountVal) || 0),
+          discountIssuer: c.discountIssuer === "المالك" ? "المالك" : "المشرف",
+          discountReason: String(c.discountReason || ""),
+          logs: normalizeLogs(c.logs)
+        }));
+      }
+
+      function loadState() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_STATE_KEY) || "null");
+          if (!raw) return { prices: { ...DEFAULT_PRICES }, dayDiscountPct: 0, bookings: [], customers: [], auditLog: [] };
+          return {
+            prices: normalizePrices(raw.prices),
+            dayDiscountPct: Math.min(100, Math.max(0, Number(raw.dayDiscountPct) || 0)),
+            bookings: normalizeBookings(raw.bookings),
+            customers: normalizeCustomers(raw.customers),
+            auditLog: normalizeAudit(raw.auditLog)
+          };
+        } catch (_) {
+          return { prices: { ...DEFAULT_PRICES }, dayDiscountPct: 0, bookings: [], customers: [], auditLog: [] };
+        }
+      }
+
+      function saveStateLocal() { localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state)); }
+
+      function recordAudit(action, beforeObj, afterObj) {
+        state.auditLog = state.auditLog || [];
+        state.auditLog.unshift({
+          time: new Date().toLocaleString("ar-YE"),
+          actor: currentActorName(),
+          action,
+          before: beforeObj ? JSON.stringify(beforeObj) : "-",
+          after: afterObj ? JSON.stringify(afterObj) : "-"
+        });
+      }
+
+      function computeCustomerCalc(c) {
+        const rate = Number(state.prices[c.rateKey]) || 0;
+        const dayHours = Number(c.dayHours) || 0;
+        const nightHours = Number(c.nightHours) || 0;
+        const totalHours = dayHours + nightHours;
+        const originalTotal = totalHours * rate;
+        const dayDiscount = (dayHours * rate) * (Math.min(100, Math.max(0, Number(state.dayDiscountPct) || 0)) / 100);
+        const afterDay = Math.max(0, originalTotal - dayDiscount);
+        const extraVal = Math.max(0, Number(c.extraDiscountVal) || 0);
+        const extraDiscount = c.extraDiscountType === "percent"
+          ? Math.min(afterDay, afterDay * (Math.min(100, extraVal) / 100))
+          : Math.min(afterDay, extraVal);
+        const totalDiscount = dayDiscount + extraDiscount;
+        const netTotal = Math.max(0, originalTotal - totalDiscount);
+        const isExempt = c.status === "exempt";
+        const paid = isExempt ? 0 : (c.status === "paid" ? netTotal : Math.max(0, Number(c.paid) || 0));
+        const remaining = isExempt ? 0 : Math.max(0, netTotal - paid);
+        return { totalHours, originalTotal, totalDiscount, netTotal, paid, remaining, isExempt };
+      }
+
+      function renderDiscountTicket(c, calc) {
+        const parts = [];
+        if (calc.totalDiscount > 0) parts.push(`تخفيض: ${Math.round(calc.totalDiscount)}`);
+        if (c.discountReason) parts.push(`السبب: ${escapeHtml(c.discountReason)}`);
+        if (!parts.length) return "<span>0</span>";
+        return `<div><strong>${Math.round(calc.totalDiscount)}</strong></div><div class="ticket">تذكرة ${escapeHtml(c.discountIssuer)} — ${parts.join(" | ")}</div>`;
+      }
+
+      function renderLogsHtml(logs) {
+        if (!logs || !logs.length) return '<div style="color:var(--muted);font-size:0.88rem;">لا توجد تعاملات مسجلة بعد.</div>';
+        return logs.map((l) => `<div class="log-item"><span class="log-time">${escapeHtml(l.time)}</span><div>${escapeHtml(l.text)}</div></div>`).join("");
+      }
+
+      function renderAuditHtml() {
+        const list = state.auditLog || [];
+        if (!list.length) return '<div style="color:var(--muted);font-size:0.88rem;">لا توجد تغييرات مسجلة بعد.</div>';
+        return list.map((a) => `<div class="audit-item">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <strong>${escapeHtml(a.action)} — (${escapeHtml(a.actor)})</strong>
+            <span class="log-time">${escapeHtml(a.time)}</span>
+          </div>
+          <div class="audit-diff"><div><strong>قبل:</strong> <span class="mono">${escapeHtml(a.before)}</span></div><div><strong>بعد:</strong> <span class="mono">${escapeHtml(a.after)}</span></div></div>
+        </div>`).join("");
+      }
+
+      function buildSmsLink(c) {
+        const body = `مرحباً ${c.name}، كلمة سر دخولك في منظومة محمد ناجي الغزالي هي: ${c.pin} — الرابط: ${APP_URL}`;
+        return `sms:${c.phone ? encodeURIComponent(c.phone) : ""}?body=${encodeURIComponent(body)}`;
+      }
+
+      function setAdminMsg(text, isErr = false) {
+        const el = byId("adminMsg");
+        el.className = "msg" + (isErr ? " err-text" : "");
+        el.textContent = text;
+      }
+      function logCloud(msg) { byId("cloudLog").textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n` + byId("cloudLog").textContent; }
+      function setStatus(mode, text) { byId("connDot").className = "dot " + (mode === "ok" ? "ok" : mode === "err" ? "err" : ""); byId("connText").textContent = text; }
+
+      function openCustomerDetail(index) {
+        const c = state.customers[index];
+        if (!c) return;
+        selectedCustomerIndex = index;
+        const calc = computeCustomerCalc(c);
+        byId("detailCustTitle").textContent = `سجل الزبون: ${c.name}`;
+        byId("detailCustMeta").textContent = `الجوال: ${c.phone || "-"} | الدور: ${c.role === "supervisor" ? "مشرف" : "زبون"} | الساعات: ${calc.totalHours} | المتبقي: ${calc.isExempt ? "0 (معفي)" : Math.round(calc.remaining)}`;
+        byId("detailAdminBox").classList.toggle("hidden", !canManage());
+        byId("txDateTimeInput").value = nowIsoLocal();
+        byId("detailLogsList").innerHTML = renderLogsHtml(c.logs);
+        byId("customerDetailModal").style.display = "flex";
+      }
+
+      function renderCustomerPortal() {
+        const card = byId("customerPortalCard");
+        if (!loggedCustomerPhone) { card.classList.add("hidden"); return; }
+        const matches = state.customers.filter((c) => normalizePhone(c.phone) === loggedCustomerPhone);
+        if (!matches.length) { loggedCustomerPhone = null; card.classList.add("hidden"); return; }
+        card.classList.remove("hidden");
+        byId("portalCustomerName").textContent = matches[0].name;
+        byId("portalCustomerPhone").textContent = matches[0].phone || "-";
+        byId("portalSupBadge").classList.toggle("hidden", matches[0].role !== "supervisor");
+
+        let h = 0, d = 0, t = 0, p = 0, r = 0;
+        const allLogs = [];
+        byId("portalRecordsBody").innerHTML = matches.map((c) => {
+          const calc = computeCustomerCalc(c);
+          h += calc.totalHours;
+          if (!calc.isExempt) { d += calc.totalDiscount; t += calc.netTotal; p += calc.paid; r += calc.remaining; }
+          (c.logs || []).forEach((l) => allLogs.push(l));
+          return `<tr class="row-${c.status}">
+            <td>${escapeHtml(RATE_LABELS[c.rateKey] || c.rateKey)}</td>
+            <td>${c.dayHours} ن / ${c.nightHours} ل</td>
+            <td>${getStatusBadge(c.status)}</td>
+            <td>${Math.round(calc.originalTotal)}</td>
+            <td>${renderDiscountTicket(c, calc)}</td>
+            <td>${Math.round(calc.netTotal)}</td>
+            <td>${Math.round(calc.paid)}</td>
+            <td>${calc.isExempt ? "0 (معفي)" : Math.round(calc.remaining)}</td>
+          </tr>`;
+        }).join("");
+        byId("pHours").textContent = h;
+        byId("pDiscount").textContent = Math.round(d);
+        byId("pTotal").textContent = Math.round(t);
+        byId("pPaid").textContent = Math.round(p);
+        byId("pRemaining").textContent = Math.round(r);
+        byId("portalLogsList").innerHTML = renderLogsHtml(allLogs);
+      }
+
+      function render() {
+        const manage = canManage();
+        byId("toggleAdminBtn").textContent = isOwnerAdmin ? "خروج المالك" : "دخول المالك";
+        byId("adminPanel").classList.toggle("hidden", !manage);
+        byId("adminRoleLabel").textContent = isOwnerAdmin ? "وضع المالك" : (manage ? "وضع المشرف" : "");
+        byId("ownerAuditBox").classList.toggle("hidden", !isOwnerAdmin);
+        if (isOwnerAdmin) byId("ownerAuditList").innerHTML = renderAuditHtml();
+
+        byId("actionsHeader").classList.toggle("hidden", !manage);
+        byId("pinColHeader").classList.toggle("hidden", !manage);
+        byId("customersActionsHeader").classList.toggle("hidden", !manage);
+
+        byId("dayDiscountDisplay").textContent = state.dayDiscountPct;
+        const dayInp = byId("dayDiscountPctInput");
+        if (dayInp && document.activeElement !== dayInp) dayInp.value = state.dayDiscountPct;
+        for (const k of PRICE_KEYS) {
+          const cell = byId("p_" + k), inp = byId("in_" + k);
+          if (cell) cell.textContent = state.prices[k];
+          if (inp && document.activeElement !== inp) inp.value = state.prices[k];
+        }
+
+        const bBody = byId("bookingsBody");
+        bBody.innerHTML = state.bookings.length
+          ? state.bookings.map((b, i) => `<tr>
+              <td>${escapeHtml(b.farmer)}</td><td>${escapeHtml(RATE_LABELS[b.rateKey] || b.rateKey)}</td><td>${escapeHtml(b.slot)}</td>
+              ${manage ? `<td><div class="row-actions">
+                <button type="button" class="btn-secondary" data-b-action="edit" data-index="${i}">تعديل</button>
+                <button type="button" class="btn-danger" data-b-action="delete" data-index="${i}">حذف</button>
+              </div></td>` : ""}
+            </tr>`).join("")
+          : `<tr><td colspan="${manage ? 4 : 3}">لا توجد حجوزات حالياً</td></tr>`;
+
+        byId("customerChips").innerHTML = state.customers.length
+          ? state.customers.map((c, i) => {
+              const active = selectedCustomerIndex === i ? "active" : "";
+              const sup = c.role === "supervisor" ? "sup" : "";
+              return `<button type="button" class="cust-chip ${active} ${sup}" data-open-cust="${i}">
+                ${escapeHtml(c.name)} ${c.role === "supervisor" ? "(مشرف)" : ""}
+              </button>`;
+            }).join("")
+          : '<span style="color:var(--muted);font-size:0.88rem;">لا يوجد زبائن بعد.</span>';
+
+        const cBody = byId("customersBody");
+        let sumH = 0, sumD = 0, sumT = 0, sumP = 0, sumR = 0;
+        if (!state.customers.length) {
+          cBody.innerHTML = `<tr><td colspan="${manage ? 12 : 10}">لا توجد سجلات زبائن حالياً</td></tr>`;
+        } else {
+          cBody.innerHTML = state.customers.map((c, i) => {
+            const calc = computeCustomerCalc(c);
+            sumH += calc.totalHours;
+            if (!calc.isExempt) { sumD += calc.totalDiscount; sumT += calc.netTotal; sumP += calc.paid; sumR += calc.remaining; }
+            const heavy = calc.totalHours >= 10 ? "row-heavy" : "";
+            return `<tr class="row-${c.status} ${heavy}">
+              <td>
+                <button type="button" class="btn-secondary" style="padding:4px 8px;" data-open-cust="${i}">${escapeHtml(c.name)}</button>
+                ${c.role === "supervisor" ? '<span class="badge badge-sup">مشرف</span>' : ""}
+              </td>
+              <td class="mono">${escapeHtml(c.phone || "-")}</td>
+              ${manage ? `<td class="mono">${escapeHtml(c.pin)}</td>` : ""}
+              <td>${escapeHtml(RATE_LABELS[c.rateKey] || c.rateKey)}</td>
+              <td>${c.dayHours} ن / ${c.nightHours} ل</td>
+              <td>${getStatusBadge(c.status)}</td>
+              <td>${Math.round(calc.originalTotal)}</td>
+              <td>${renderDiscountTicket(c, calc)}</td>
+              <td>${Math.round(calc.netTotal)}</td>
+              <td>${Math.round(calc.paid)}</td>
+              <td>${calc.isExempt ? "0 (معفي)" : Math.round(calc.remaining)}</td>
+              ${manage ? `<td><div class="row-actions">
+                ${isOwnerAdmin ? `<button type="button" class="btn-primary" data-c-action="sup" data-index="${i}">${c.role === "supervisor" ? "إلغاء إشراف" : "ترقية لمشرف"}</button>` : ""}
+                <a class="btn-sms" href="${buildSmsLink(c)}">SMS</a>
+                <button type="button" class="btn-secondary" data-c-action="edit" data-index="${i}">تعديل</button>
+                <button type="button" class="btn-danger" data-c-action="delete" data-index="${i}">حذف</button>
+              </div></td>` : ""}
+            </tr>`;
+          }).join("");
+        }
+
+        byId("sumHours").textContent = sumH;
+        byId("sumDiscount").textContent = Math.round(sumD);
+        byId("sumTotal").textContent = Math.round(sumT);
+        byId("sumPaid").textContent = Math.round(sumP);
+        byId("sumRemaining").textContent = Math.round(sumR);
+        renderCustomerPortal();
+      }
+
+      function syncStateToCloud(label) {
+        if (!canManage()) return;
+        saveStateLocal();
+        render();
+        if (!db) { setAdminMsg("تم الحفظ محلياً (السحابة غير متصلة).", true); return; }
+        db.ref("almanzoomah_state").set(state)
+          .then(() => { setAdminMsg(`تمت مزامنة (${label}).`); logCloud(`مزامنة ناجحة (${label})`); })
+          .catch((err) => { setAdminMsg(`فشلت المزامنة: ${err.message}`, true); logCloud(`فشل: ${err.message}`); });
+      }
+
+      function startVerseCycle() {
+        const el = byId("headerVerse");
+        let idx = 0;
+        el.textContent = HEADER_PHRASES[0];
+        setInterval(() => {
+          el.classList.add("fading");
+          setTimeout(() => { idx = (idx + 1) % HEADER_PHRASES.length; el.textContent = HEADER_PHRASES[idx]; el.classList.remove("fading"); }, 350);
+        }, 6000);
+      }
+
+      function initFirebase(cfg) {
+        try {
+          if (!window.firebase || !cfg.databaseURL || !cfg.projectId) { setStatus("err", "إعدادات غير مكتملة"); return; }
+          if (stateRef) { stateRef.off(); stateRef = null; }
+          if (fbApp && typeof fbApp.delete === "function") fbApp.delete().catch(() => {});
+          setStatus("wait", "جاري الاتصال...");
+          fbApp = firebase.initializeApp({ apiKey: cfg.apiKey, projectId: cfg.projectId, databaseURL: cfg.databaseURL }, "app_" + Date.now());
+          db = fbApp.database();
+          db.ref(".info/connected").on("value", (snap) => setStatus(snap.val() === true ? "ok" : "err", snap.val() === true ? "متصل بـ Firebase" : "غير متصل بالسحابة"));
+          stateRef = db.ref("almanzoomah_state");
+          stateRef.on("value", (snap) => {
+            const val = snap.val();
+            if (!val) return;
+            state = {
+              prices: normalizePrices(val.prices),
+              dayDiscountPct: Math.min(100, Math.max(0, Number(val.dayDiscountPct) || 0)),
+              bookings: normalizeBookings(val.bookings),
+              customers: normalizeCustomers(val.customers),
+              auditLog: normalizeAudit(val.auditLog)
+            };
+            saveStateLocal();
+            render();
+          });
+        } catch (e) { setStatus("err", "خطأ في الاتصال"); }
+      }
+
+      byId("toggleAdminBtn").addEventListener("click", () => {
+        if (isOwnerAdmin) { isOwnerAdmin = false; render(); return; }
+        byId("pinInput").value = ""; byId("pinError").classList.add("hidden");
+        byId("pinModal").style.display = "flex"; byId("pinInput").focus();
+      });
+      byId("cancelPinBtn").addEventListener("click", () => { byId("pinModal").style.display = "none"; });
+      byId("confirmPinBtn").addEventListener("click", () => {
+        if (byId("pinInput").value.trim() === ADMIN_PASS) { isOwnerAdmin = true; loggedCustomerPhone = null; byId("pinModal").style.display = "none"; render(); }
+        else byId("pinError").classList.remove("hidden");
+      });
+
+      byId("customerPortalBtn").addEventListener("click", () => {
+        byId("loginPhoneInput").value = ""; byId("loginCustPinInput").value = ""; byId("customerLoginError").classList.add("hidden");
+        byId("customerLoginModal").style.display = "flex";
+      });
+      byId("cancelCustomerLoginBtn").addEventListener("click", () => { byId("customerLoginModal").style.display = "none"; });
+      byId("confirmCustomerLoginBtn").addEventListener("click", () => {
+        const phone = normalizePhone(byId("loginPhoneInput").value), pin = byId("loginCustPinInput").value.trim();
+        const found = state.customers.find((c) => normalizePhone(c.phone) === phone && String(c.pin) === pin);
+        if (found) { isOwnerAdmin = false; loggedCustomerPhone = phone; byId("customerLoginModal").style.display = "none"; render(); }
+        else byId("customerLoginError").classList.remove("hidden");
+      });
+      byId("logoutCustomerBtn").addEventListener("click", () => { loggedCustomerPhone = null; render(); });
+
+      byId("clearAuditBtn").addEventListener("click", () => {
+        if (!isOwnerAdmin) return;
+        if (confirm("هل أنت متأكد من مسح سجل مراجعة المالك؟")) {
+          state.auditLog = [];
+          syncStateToCloud("مسح سجل المراجعة");
+        }
+      });
+
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-open-cust]");
+        if (!btn) return;
+        openCustomerDetail(Number(btn.dataset.openCust));
+      });
+      byId("closeDetailModalBtn").addEventListener("click", () => { selectedCustomerIndex = null; byId("customerDetailModal").style.display = "none"; });
+
+      byId("addTxBtn").addEventListener("click", () => {
+        if (!canManage() || selectedCustomerIndex === null) return;
+        const c = state.customers[selectedCustomerIndex];
+        if (!c) return;
+        const type = byId("txTypeInput").value;
+        const val = Number(byId("txValueInput").value) || 0;
+        const note = byId("txNoteInput").value.trim();
+        const dtRaw = byId("txDateTimeInput").value;
+        const timeLabel = dtRaw ? dtRaw.replace("T", " ") : new Date().toLocaleString("ar-YE");
+        const beforeSnap = { name: c.name, dayHours: c.dayHours, nightHours: c.nightHours, paid: c.paid, extraDiscountVal: c.extraDiscountVal };
+        c.logs = c.logs || [];
+
+        if (type === "day_hours") {
+          c.dayHours = Math.max(0, c.dayHours + val);
+          c.logs.unshift({ time: timeLabel, text: `${currentActorName()}: إضافة ${val} ساعة نهار${note ? " — " + note : ""}` });
+        } else if (type === "night_hours") {
+          c.nightHours = Math.max(0, c.nightHours + val);
+          c.logs.unshift({ time: timeLabel, text: `${currentActorName()}: إضافة ${val} ساعة ليل${note ? " — " + note : ""}` });
+        } else if (type === "payment") {
+          c.paid = Math.max(0, c.paid + val);
+          c.logs.unshift({ time: timeLabel, text: `${currentActorName()}: تسجيل دفعة ${val}${note ? " — " + note : ""}` });
+        } else if (type === "discount") {
+          c.extraDiscountVal = Math.max(0, c.extraDiscountVal + val);
+          c.logs.unshift({ time: timeLabel, text: `${currentActorName()}: إضافة تخفيض ${val}${note ? " — " + note : ""}` });
+        }
+
+        const afterSnap = { name: c.name, dayHours: c.dayHours, nightHours: c.nightHours, paid: c.paid, extraDiscountVal: c.extraDiscountVal };
+        recordAudit("إضافة تعامل للزبون", beforeSnap, afterSnap);
+        byId("txValueInput").value = ""; byId("txNoteInput").value = "";
+        syncStateToCloud("إضافة تعامل");
+        openCustomerDetail(selectedCustomerIndex);
+      });
+
+      document.querySelectorAll(".tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!canManage()) return;
+          document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const t = btn.dataset.tab;
+          byId("tabBookings").classList.toggle("hidden", t !== "tabBookings");
+          byId("tabCustomers").classList.toggle("hidden", t !== "tabCustomers");
+          byId("tabCloud").classList.toggle("hidden", t !== "tabCloud");
+        });
+      });
+
+      byId("genPinBtn").addEventListener("click", () => { if (canManage()) byId("custPinInput").value = generatePin(); });
+      byId("savePricesBtn").addEventListener("click", () => {
+        if (!canManage()) return;
+        const beforeSnap = { ...state.prices };
+        for (const k of PRICE_KEYS) state.prices[k] = Number(byId("in_" + k).value) || 0;
+        recordAudit("تحديث الأسعار", beforeSnap, state.prices);
+        syncStateToCloud("تحديث الأسعار");
+      });
+      byId("saveDayDiscountBtn").addEventListener("click", () => {
+        if (!canManage()) return;
+        const beforeSnap = { dayDiscountPct: state.dayDiscountPct };
+        state.dayDiscountPct = Math.min(100, Math.max(0, Number(byId("dayDiscountPctInput").value) || 0));
+        recordAudit("تحديث تخفيض النهار", beforeSnap, { dayDiscountPct: state.dayDiscountPct });
+        syncStateToCloud("تحديث تخفيض النهار");
+      });
+      byId("addBookingBtn").addEventListener("click", () => {
+        if (!canManage()) return;
+        const farmer = byId("farmerInput").value.trim(), slot = byId("slotInput").value.trim();
+        if (!farmer || !slot) { setAdminMsg("يرجى إدخال اسم المزارع والموعد.", true); return; }
+        const bk = { id: "bk_" + Date.now(), farmer, rateKey: byId("cropInput").value, slot };
+        state.bookings.push(bk);
+        recordAudit("إضافة حجز", null, { farmer: bk.farmer, rateKey: bk.rateKey, slot: bk.slot });
+        byId("farmerInput").value = ""; byId("slotInput").value = "";
+        syncStateToCloud("إضافة حجز");
+      });
+
+      byId("bookingsBody").addEventListener("click", (e) => {
+        if (!canManage()) return;
+        const btn = e.target.closest("button[data-b-action]");
+        if (!btn) return;
+        const i = Number(btn.dataset.index);
+        if (btn.dataset.bAction === "edit") {
+          const b = state.bookings[i]; if (!b) return;
+          editingBookingIndex = i;
+          byId("editFarmerInput").value = b.farmer; byId("editCropInput").value = b.rateKey; byId("editSlotInput").value = b.slot;
+          byId("editBookingModal").style.display = "flex";
+        } else if (btn.dataset.bAction === "delete" && confirm(`حذف حجز "${state.bookings[i]?.farmer}"؟`)) {
+          const removed = state.bookings.splice(i, 1)[0];
+          recordAudit("حذف حجز", removed, null);
+          syncStateToCloud("حذف حجز");
+        }
+      });
+      byId("cancelEditBookingBtn").addEventListener("click", () => { editingBookingIndex = null; byId("editBookingModal").style.display = "none"; });
+      byId("saveEditBookingBtn").addEventListener("click", () => {
+        if (!canManage() || editingBookingIndex === null) return;
+        const prev = state.bookings[editingBookingIndex];
+        const next = { ...prev, farmer: byId("editFarmerInput").value.trim(), rateKey: byId("editCropInput").value, slot: byId("editSlotInput").value.trim() };
+        state.bookings[editingBookingIndex] = next;
+        recordAudit("تعديل حجز", prev, next);
+        editingBookingIndex = null; byId("editBookingModal").style.display = "none"; syncStateToCloud("تعديل حجز");
+      });
+
+      byId("addCustomerBtn").addEventListener("click", () => {
+        if (!canManage()) return;
+        const name = byId("custNameInput").value.trim();
+        if (!name) { setAdminMsg("يرجى إدخال اسم الزبون.", true); return; }
+        const dayHours = Math.max(0, Number(byId("custDayHoursInput").value) || 0);
+        const nightHours = Math.max(0, Number(byId("custNightHoursInput").value) || 0);
+        const cu = {
+          id: "cu_" + Date.now(), name,
+          phone: normalizePhone(byId("custPhoneInput").value),
+          pin: byId("custPinInput").value.trim() || generatePin(),
+          role: byId("custRoleInput").value === "supervisor" ? "supervisor" : "customer",
+          rateKey: byId("custRateKeyInput").value,
+          dayHours, nightHours,
+          status: normalizeStatus(byId("custStatusInput").value),
+          paid: Math.max(0, Number(byId("custPaidInput").value) || 0),
+          extraDiscountType: byId("custExtraDiscountType").value === "percent" ? "percent" : "amount",
+          extraDiscountVal: Math.max(0, Number(byId("custExtraDiscountVal").value) || 0),
+          discountIssuer: byId("custDiscountIssuer").value === "المالك" ? "المالك" : "المشرف",
+          discountReason: byId("custDiscountReason").value.trim(),
+          logs: [{ time: new Date().toLocaleString("ar-YE"), text: `${currentActorName()}: إنشاء الحساب — ساعات: ${dayHours} ن / ${nightHours} ل` }]
+        };
+        state.customers.push(cu);
+        recordAudit("إضافة زبون", null, { name: cu.name, role: cu.role, dayHours: cu.dayHours, nightHours: cu.nightHours, paid: cu.paid });
+        ["custNameInput", "custPhoneInput", "custPinInput", "custDayHoursInput", "custNightHoursInput", "custPaidInput", "custExtraDiscountVal", "custDiscountReason"].forEach((id) => { byId(id).value = ""; });
+        syncStateToCloud("إضافة زبون");
+      });
+
+      byId("customersBody").addEventListener("click", (e) => {
+        if (!canManage()) return;
+        const btn = e.target.closest("button[data-c-action]");
+        if (!btn) return;
+        const i = Number(btn.dataset.index), c = state.customers[i];
+        if (!c) return;
+        if (btn.dataset.cAction === "sup") {
+          if (!isOwnerAdmin) return;
+          const beforeSnap = { name: c.name, phone: c.phone, role: c.role };
+          c.role = c.role === "supervisor" ? "customer" : "supervisor";
+          const afterSnap = { name: c.name, phone: c.phone, role: c.role };
+          c.logs = c.logs || [];
+          c.logs.unshift({ time: new Date().toLocaleString("ar-YE"), text: `المالك: ${c.role === "supervisor" ? "ترقية إلى مشرف مع بقائه كزبون" : "إلغاء صفة المشرف"}` });
+          recordAudit("ترقية/إلغاء إشراف", beforeSnap, afterSnap);
+          syncStateToCloud("تحديث دور المشرف");
+        } else if (btn.dataset.cAction === "edit") {
+          editingCustomerIndex = i;
+          byId("editCustName").value = c.name; byId("editCustPhone").value = c.phone || ""; byId("editCustPin").value = c.pin || "";
+          byId("editCustRole").value = c.role || "customer"; byId("editCustRateKey").value = c.rateKey;
+          byId("editCustDayHours").value = c.dayHours; byId("editCustNightHours").value = c.nightHours;
+          byId("editCustStatus").value = c.status; byId("editCustPaid").value = c.paid;
+          byId("editCustExtraDiscountType").value = c.extraDiscountType || "amount";
+          byId("editCustExtraDiscountVal").value = c.extraDiscountVal || 0;
+          byId("editCustDiscountIssuer").value = c.discountIssuer || "المشرف";
+          byId("editCustDiscountReason").value = c.discountReason || "";
+          byId("editCustomerModal").style.display = "flex";
+        } else if (btn.dataset.cAction === "delete" && confirm(`حذف سجل الزبون "${c.name}"؟`)) {
+          const removed = state.customers.splice(i, 1)[0];
+          recordAudit("حذف زبون", { name: removed.name, dayHours: removed.dayHours, nightHours: removed.nightHours, paid: removed.paid }, null);
+          syncStateToCloud("حذف زبون");
+        }
+      });
+
+      byId("cancelEditCustomerBtn").addEventListener("click", () => { editingCustomerIndex = null; byId("editCustomerModal").style.display = "none"; });
+      byId("saveEditCustomerBtn").addEventListener("click", () => {
+        if (!canManage() || editingCustomerIndex === null) return;
+        const prev = state.customers[editingCustomerIndex];
+        const nextRole = isOwnerAdmin ? (byId("editCustRole").value === "supervisor" ? "supervisor" : "customer") : prev.role;
+        const beforeSnap = { name: prev.name, role: prev.role, dayHours: prev.dayHours, nightHours: prev.nightHours, status: prev.status, paid: prev.paid, extraDiscountVal: prev.extraDiscountVal };
+        const logs = [...(prev.logs || [])];
+        logs.unshift({ time: new Date().toLocaleString("ar-YE"), text: `${currentActorName()}: تعديل البيانات` });
+        const next = {
+          ...prev,
+          name: byId("editCustName").value.trim(),
+          phone: normalizePhone(byId("editCustPhone").value),
+          pin: byId("editCustPin").value.trim() || generatePin(),
+          role: nextRole,
+          rateKey: byId("editCustRateKey").value,
+          dayHours: Math.max(0, Number(byId("editCustDayHours").value) || 0),
+          nightHours: Math.max(0, Number(byId("editCustNightHours").value) || 0),
+          status: normalizeStatus(byId("editCustStatus").value),
+          paid: Math.max(0, Number(byId("editCustPaid").value) || 0),
+          extraDiscountType: byId("editCustExtraDiscountType").value === "percent" ? "percent" : "amount",
+          extraDiscountVal: Math.max(0, Number(byId("editCustExtraDiscountVal").value) || 0),
+          discountIssuer: byId("editCustDiscountIssuer").value === "المالك" ? "المالك" : "المشرف",
+          discountReason: byId("editCustDiscountReason").value.trim(),
+          logs
+        };
+        const afterSnap = { name: next.name, role: next.role, dayHours: next.dayHours, nightHours: next.nightHours, status: next.status, paid: next.paid, extraDiscountVal: next.extraDiscountVal };
+        state.customers[editingCustomerIndex] = next;
+        recordAudit("تعديل زبون", beforeSnap, afterSnap);
+        editingCustomerIndex = null; byId("editCustomerModal").style.display = "none";
+        syncStateToCloud("تعديل زبون");
+      });
+
+      byId("saveCloudBtn").addEventListener("click", () => {
+        if (!canManage()) return;
+        const cfg = { apiKey: byId("fbApiKey").value.trim(), projectId: byId("fbProjectId").value.trim(), databaseURL: byId("fbDbUrl").value.trim() };
+        localStorage.setItem(STORAGE_FB_KEY, JSON.stringify(cfg));
+        byId("cloudMsg").textContent = "تم حفظ الإعدادات وجاري تفعيل الربط...";
+        initFirebase(cfg);
+      });
+      byId("pushCloudBtn").addEventListener("click", () => {
+        if (!canManage()) return;
+        if (!db) { byId("cloudMsg").innerHTML = '<span class="err-text">فعّل الربط أولاً.</span>'; return; }
+        db.ref("almanzoomah_state").set(state)
+          .then(() => { byId("cloudMsg").textContent = "تم دفع البيانات للسحابة بنجاح."; logCloud("دفع ناجح"); })
+          .catch((err) => { byId("cloudMsg").innerHTML = `<span class="err-text">فشل الدفع: ${escapeHtml(err.message)}</span>`; });
+      });
+
+      let initialCfg = { ...DEFAULT_FB };
+      try { initialCfg = { ...DEFAULT_FB, ...(JSON.parse(localStorage.getItem(STORAGE_FB_KEY) || "null") || {}) }; } catch (_) {}
+      byId("fbApiKey").value = initialCfg.apiKey || "";
+      byId("fbProjectId").value = initialCfg.projectId || "";
+      byId("fbDbUrl").value = initialCfg.databaseURL || "";
+
+      startVerseCycle();
+      render();
+      initFirebase(initialCfg);
+    })();
+  </script>
+</body>
+</html>
