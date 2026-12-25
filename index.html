@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -42,7 +42,6 @@
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-secondary { background: #e2e8f0; color: var(--text); }
     .btn-danger { background: #fee2e2; color: var(--err); }
-    .btn-sup { background: #ede9fe; color: #5b21b6; }
     .btn-sms { background: #dbeafe; color: #1d4ed8; text-decoration: none; padding: 8px 11px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; }
     .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
@@ -70,13 +69,18 @@
     .row-paid { background: #f0fdf4; }
     .row-credit { background: #fefce8; }
     .row-exempt { background: #f0f9ff; }
+    .row-heavy { border-right: 4px solid #0f766e; }
     .customer-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     .cust-chip {
       display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px;
       border: 1px solid var(--border); background: #f8fafc; color: var(--text); font-size: 0.88rem;
     }
     .cust-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .cust-chip.sup { border-color: #7c3aed; }
+    .ticket { margin-top: 4px; padding: 5px 8px; border-radius: 8px; background: #f1f5f9; border-right: 3px solid var(--primary); font-size: 0.78rem; color: #334155; }
     .log-item { border: 1px solid var(--border); border-right: 4px solid var(--primary); border-radius: 8px; padding: 9px 11px; margin-bottom: 8px; background: #f8fafc; font-size: 0.86rem; }
+    .audit-item { border: 1px solid #cbd5e1; border-right: 4px solid #7c3aed; border-radius: 8px; padding: 9px 11px; margin-bottom: 8px; background: #fff; font-size: 0.84rem; }
+    .audit-diff { margin-top: 4px; font-size: 0.8rem; color: #334155; background: #f1f5f9; padding: 6px 8px; border-radius: 6px; }
     .log-time { color: var(--muted); font-size: 0.78rem; direction: ltr; display: inline-block; }
     .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
     .stat { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
@@ -84,7 +88,6 @@
     .stat strong { font-size: 1.05rem; }
     .box-soft { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
-    .modal-backdrop.open { display: flex; }
     .modal-card { width: 100%; max-width: 680px; max-height: 90vh; overflow: auto; margin: 0; }
     .mono { direction: ltr; unicode-bidi: embed; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   </style>
@@ -97,20 +100,21 @@
         <p><span id="headerVerse" class="verse-swap">﴿ماشاءالله﴾</span> — إدارة وتنظيم توزيع المياه</p>
       </div>
       <div class="actions">
-        <span class="status-pill"><span id="connDot" class="dot ok"></span><span id="connText">جاهز محلياً</span></span>
-        <button id="customerPortalBtn" type="button" class="btn-light-outline">دخول الزبون / المشرف</button>
+        <span class="status-pill"><span id="connDot" class="dot"></span><span id="connText">جاري الاتصال...</span></span>
+        <button id="customerPortalBtn" type="button" class="btn-light-outline">دخول الزبون</button>
         <button id="toggleAdminBtn" type="button" class="btn-light">دخول المالك</button>
       </div>
     </div>
   </header>
+
   <main class="wrap">
     <section id="customerPortalCard" class="card hidden">
       <div class="card-head">
         <div>
-          <h2>بوابة الزبون / المشرف: <span id="portalCustomerName">-</span> <span id="portalSupBadge" class="badge badge-sup hidden">مشرف بصلاحيات تعديل</span></h2>
+          <h2>بوابة الزبون: <span id="portalCustomerName">-</span> <span id="portalSupBadge" class="badge badge-sup hidden">مشرف بصلاحيات تعديل</span></h2>
           <div style="font-size:0.88rem;color:var(--muted);">الجوال: <span id="portalCustomerPhone" class="mono">-</span></div>
         </div>
-        <button id="logoutCustomerBtn" type="button" class="btn-secondary">خروج من الحساب</button>
+        <button id="logoutCustomerBtn" type="button" class="btn-secondary">خروج من حساب الزبون</button>
       </div>
       <div class="summary-grid">
         <div class="stat"><span>إجمالي الساعات</span><strong id="pHours">0</strong></div>
@@ -124,13 +128,13 @@
           <thead>
             <tr>
               <th>الفئة / المصدر</th><th>نهار / ليل</th><th>الحالة</th><th>السعر الأصلي</th>
-              <th>التخفيض</th><th>الصافي</th><th>المدفوع</th><th>المتبقي</th>
+              <th>التخفيض / التذكرة</th><th>الصافي</th><th>المدفوع</th><th>المتبقي</th>
             </tr>
           </thead>
           <tbody id="portalRecordsBody"></tbody>
         </table>
       </div>
-      <h3 style="margin-top:14px;">سجل التعاملات</h3>
+      <h3 style="margin-top:14px;">سجل التعاملات (بالوقت والتاريخ)</h3>
       <div id="portalLogsList"></div>
     </section>
 
@@ -139,7 +143,7 @@
       <div class="table-wrap">
         <table>
           <thead><tr><th>المحصول</th><th>المنطقة</th><th>المصدر</th><th>التسعيرة</th></tr></thead>
-          <tbody>
+          <tbody id="pricesBody">
             <tr><td>القات</td><td>وادي</td><td>طاقة شمسية</td><td id="p_qat_valley_solar">3000</td></tr>
             <tr><td>القات</td><td>وادي</td><td>ماكينة ديزل</td><td id="p_qat_valley_diesel">3500</td></tr>
             <tr><td>القات</td><td>مرتفعات</td><td>طاقة شمسية</td><td id="p_qat_high_solar">4000</td></tr>
@@ -165,13 +169,6 @@
 
     <section class="card">
       <div class="card-head">
-        <h2>المشرفون (المُرقّون من الزبائن والمستقلون)</h2>
-      </div>
-      <div id="supervisorsList" class="customer-list"></div>
-    </section>
-
-    <section class="card">
-      <div class="card-head">
         <h2>قائمة الزبائن وسجلاتهم (اضغط على اسم الزبون لفتح سجله)</h2>
         <div style="font-size:0.88rem;color:var(--primary-dark);font-weight:700;">
           تخفيض ساعات النهار العام: <span id="dayDiscountDisplay">0</span>%
@@ -191,22 +188,22 @@
             <tr>
               <th>الزبون / الدور</th><th>الجوال</th><th id="pinColHeader" class="hidden">كلمة السر</th>
               <th>الفئة / المصدر</th><th>نهار / ليل</th><th>الحالة</th><th>السعر الأصلي</th>
-              <th>التخفيض</th><th>الصافي</th><th>المدفوع</th><th>المتبقي</th>
+              <th>التخفيض / التذكرة</th><th>الصافي</th><th>المدفوع</th><th>المتبقي</th>
               <th id="customersActionsHeader" class="hidden">إجراءات</th>
             </tr>
           </thead>
-          <tbody id="customersBody"><tr><td colspan="11">لا توجد سجلات زبائن حالياً</td></tr></tbody>
+          <tbody id="customersBody"><tr><td colspan="10">لا توجد سجلات زبائن حالياً</td></tr></tbody>
         </table>
       </div>
     </section>
 
     <section id="adminPanel" class="card hidden">
       <div class="card-head">
-        <h2>لوحة الإدارة <span id="adminRoleLabel" class="badge badge-sup">المالك</span></h2>
+        <h2>لوحة الإدارة <span id="adminRoleLabel" class="badge badge-sup"></span></h2>
       </div>
       <div class="tabs">
         <button type="button" class="btn-secondary tab active" data-tab="tabBookings">الحجوزات والأسعار</button>
-        <button type="button" class="btn-secondary tab" data-tab="tabCustomers">الزبائن والمشرفون</button>
+        <button type="button" class="btn-secondary tab" data-tab="tabCustomers">الزبائن والتعاملات</button>
         <button type="button" class="btn-secondary tab" data-tab="tabCloud">الربط السحابي</button>
       </div>
 
@@ -236,7 +233,7 @@
           </div>
           <div><label for="slotInput">الموعد</label><input id="slotInput" type="text" placeholder="مثال: غداً 8:00 ص" /></div>
         </div>
-        <div style="margin-top:10px;"><button id="addBookingBtn" type="button" class="btn-primary">إضافة حجز</button></div>
+        <div style="margin-top:10px;"><button id="addBookingBtn" type="button" class="btn-primary">إضافة حجز ومزامنة</button></div>
       </div>
 
       <div id="tabCustomers" class="hidden">
@@ -244,58 +241,67 @@
           <h3>إعداد عام لكل الزبائن: نسبة تخفيض ساعات النهار فقط</h3>
           <div class="grid" style="align-items:end;">
             <div><label for="dayDiscountPctInput">نسبة التخفيض من ساعات النهار (%)</label><input id="dayDiscountPctInput" type="number" min="0" max="100" step="1" placeholder="0" /></div>
-            <div><button id="saveDayDiscountBtn" type="button" class="btn-primary">حفظ نسبة النهار</button></div>
+            <div><button id="saveDayDiscountBtn" type="button" class="btn-primary">حفظ ومزامنة نسبة النهار</button></div>
           </div>
         </div>
 
-        <div class="box-soft">
-          <h3>إضافة زبون جديد (يبدأ كزبون فقط — التحويل إلى مشرف يتم لاحقاً من الجدول)</h3>
-          <div class="grid">
-            <div><label for="custNameInput">اسم الزبون</label><input id="custNameInput" type="text" placeholder="مثال: علي الغزالي" /></div>
-            <div><label for="custPhoneInput">رقم الجوال</label><input id="custPhoneInput" type="tel" class="mono" placeholder="77xxxxxxxx" /></div>
-            <div>
-              <label for="custPinInput">كلمة سر الزبون</label>
-              <div style="display:flex;gap:6px;">
-                <input id="custPinInput" type="text" class="mono" placeholder="تلقائي" />
-                <button id="genPinBtn" type="button" class="btn-secondary">توليد</button>
-              </div>
+        <div class="grid">
+          <div><label for="custNameInput">اسم الزبون</label><input id="custNameInput" type="text" placeholder="مثال: علي الغزالي" /></div>
+          <div><label for="custPhoneInput">رقم الجوال</label><input id="custPhoneInput" type="tel" class="mono" placeholder="77xxxxxxxx" /></div>
+          <div>
+            <label for="custPinInput">كلمة سر الزبون</label>
+            <div style="display:flex;gap:6px;">
+              <input id="custPinInput" type="text" class="mono" placeholder="تلقائي" />
+              <button id="genPinBtn" type="button" class="btn-secondary">توليد</button>
             </div>
-            <div>
-              <label for="custRateKeyInput">الفئة / المصدر</label>
-              <select id="custRateKeyInput">
-                <option value="qat_valley_solar">القات - وادي - طاقة شمسية</option>
-                <option value="qat_valley_diesel">القات - وادي - ماكينة ديزل</option>
-                <option value="qat_high_solar">القات - مرتفعات - طاقة شمسية</option>
-                <option value="qat_high_diesel">القات - مرتفعات - ماكينة ديزل</option>
-                <option value="crop_valley_solar">الزرع - وادي - طاقة شمسية</option>
-                <option value="crop_valley_diesel">الزرع - وادي - ماكينة ديزل</option>
-              </select>
-            </div>
-            <div><label for="custDayHoursInput">ساعات النهار</label><input id="custDayHoursInput" type="number" min="0" step="0.5" placeholder="0" /></div>
-            <div><label for="custNightHoursInput">ساعات الليل</label><input id="custNightHoursInput" type="number" min="0" step="0.5" placeholder="0" /></div>
-            <div>
-              <label for="custStatusInput">الحالة / التلوين</label>
-              <select id="custStatusInput">
-                <option value="credit">أجل (أصفر)</option>
-                <option value="paid">مسدد (أخضر)</option>
-                <option value="exempt">معفي (أزرق)</option>
-              </select>
-            </div>
-            <div><label for="custPaidInput">المدفوع</label><input id="custPaidInput" type="number" min="0" step="50" placeholder="0" /></div>
           </div>
-          <div style="margin-top:10px;"><button id="addCustomerBtn" type="button" class="btn-primary">إضافة زبون وتسجيل الري</button></div>
-        </div>
-
-        <div class="box-soft">
-          <h3>إضافة مشرف مستقل مباشرة (دون أن يكون زبوناً)</h3>
-          <div class="grid">
-            <div><label for="supNameInput">اسم المشرف</label><input id="supNameInput" type="text" placeholder="مثال: سالم" /></div>
-            <div><label for="supPhoneInput">رقم الجوال</label><input id="supPhoneInput" type="tel" class="mono" placeholder="73xxxxxxxx" /></div>
-            <div><label for="supPinInput">كلمة السر</label><input id="supPinInput" type="text" class="mono" placeholder="تلقائي" /></div>
-            <div><label for="supNoteInput">نطاق الإشراف / ملاحظة</label><input id="supNoteInput" type="text" placeholder="مثال: متابعة الري الليلي" /></div>
+          <div>
+            <label for="custRoleInput">الدور / الصلاحية</label>
+            <select id="custRoleInput">
+              <option value="customer">زبون</option>
+              <option value="supervisor">مشرف (يبقى زبوناً + صلاحيات تعديل)</option>
+            </select>
           </div>
-          <div style="margin-top:10px;"><button id="addSupervisorBtn" type="button" class="btn-sup">إضافة مشرف مستقل</button></div>
+          <div>
+            <label for="custRateKeyInput">الفئة / المصدر</label>
+            <select id="custRateKeyInput">
+              <option value="qat_valley_solar">القات - وادي - طاقة شمسية</option>
+              <option value="qat_valley_diesel">القات - وادي - ماكينة ديزل</option>
+              <option value="qat_high_solar">القات - مرتفعات - طاقة شمسية</option>
+              <option value="qat_high_diesel">القات - مرتفعات - ماكينة ديزل</option>
+              <option value="crop_valley_solar">الزرع - وادي - طاقة شمسية</option>
+              <option value="crop_valley_diesel">الزرع - وادي - ماكينة ديزل</option>
+            </select>
+          </div>
+          <div><label for="custDayHoursInput">ساعات النهار</label><input id="custDayHoursInput" type="number" min="0" step="0.5" placeholder="0" /></div>
+          <div><label for="custNightHoursInput">ساعات الليل</label><input id="custNightHoursInput" type="number" min="0" step="0.5" placeholder="0" /></div>
+          <div>
+            <label for="custStatusInput">الحالة / التلوين</label>
+            <select id="custStatusInput">
+              <option value="credit">أجل (أصفر)</option>
+              <option value="paid">مسدد (أخضر)</option>
+              <option value="exempt">معفي (أزرق)</option>
+            </select>
+          </div>
+          <div><label for="custPaidInput">المدفوع</label><input id="custPaidInput" type="number" min="0" step="50" placeholder="0" /></div>
+          <div>
+            <label for="custExtraDiscountType">نوع التخفيض الإضافي</label>
+            <select id="custExtraDiscountType">
+              <option value="amount">مبلغ ثابت</option>
+              <option value="percent">نسبة مئوية (%)</option>
+            </select>
+          </div>
+          <div><label for="custExtraDiscountVal">قيمة التخفيض الإضافي</label><input id="custExtraDiscountVal" type="number" min="0" step="50" placeholder="0" /></div>
+          <div>
+            <label for="custDiscountIssuer">تذكرة التخفيض</label>
+            <select id="custDiscountIssuer">
+              <option value="المشرف">تذكرة المشرف</option>
+              <option value="المالك">تذكرة المالك</option>
+            </select>
+          </div>
+          <div><label for="custDiscountReason">سبب التخفيض / ملاحظة</label><input id="custDiscountReason" type="text" placeholder="مثال: مراعاة / عطل" /></div>
         </div>
+        <div style="margin-top:10px;"><button id="addCustomerBtn" type="button" class="btn-primary">إضافة زبون وتسجيل الري</button></div>
       </div>
 
       <div id="tabCloud" class="hidden">
@@ -305,12 +311,22 @@
           <div><label for="fbDbUrl">Database URL</label><input id="fbDbUrl" type="text" /></div>
         </div>
         <div class="actions" style="margin-top:12px;">
-          <button id="saveCloudBtn" type="button" class="btn-primary">حفظ الإعدادات</button>
+          <button id="saveCloudBtn" type="button" class="btn-primary">حفظ الإعدادات وتفعيل الربط</button>
+          <button id="pushCloudBtn" type="button" class="btn-secondary">دفع البيانات الحالية للسحابة الآن</button>
         </div>
+        <div id="cloudMsg" class="msg"></div>
         <pre id="cloudLog"></pre>
       </div>
 
       <div id="adminMsg" class="msg"></div>
+
+      <div id="ownerAuditBox" class="box-soft hidden" style="margin-top:14px;">
+        <div class="card-head">
+          <h3>سجل مراجعة المالك (ما قبل وبعد تعديلات المشرف)</h3>
+          <button id="clearAuditBtn" type="button" class="btn-secondary">مسح السجل</button>
+        </div>
+        <div id="ownerAuditList"></div>
+      </div>
     </section>
   </main>
 
@@ -318,11 +334,12 @@
     ﴿وَنَبِّئْهُمْ أَنَّ الْمَاءَ قِسْمَةٌ بَيْنَهُمْ ۖ كُلُّ شِرْبٍ مُحْتَضَرٌ﴾
   </aside>
 
+  <!-- دخول المالك -->
   <div id="pinModal" class="modal-backdrop">
     <div class="card" style="width:100%;max-width:340px;margin:0;">
       <h2>دخول المالك</h2>
       <label for="pinInput">أدخل رمز الدخول (PIN)</label>
-      <input id="pinInput" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••" />
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="••••" />
       <div id="pinError" class="msg err-text hidden">الرمز غير صحيح</div>
       <div class="actions" style="margin-top:12px;">
         <button id="confirmPinBtn" type="button" class="btn-primary">دخول</button>
@@ -331,6 +348,7 @@
     </div>
   </div>
 
+  <!-- دخول الزبون / المشرف -->
   <div id="customerLoginModal" class="modal-backdrop">
     <div class="card" style="width:100%;max-width:360px;margin:0;">
       <h2>دخول الزبون / المشرف</h2>
@@ -344,6 +362,76 @@
     </div>
   </div>
 
+  <!-- نافذة سجل الزبون والتعاملات الدقيقة -->
+  <div id="customerDetailModal" class="modal-backdrop">
+    <div class="card modal-card">
+      <div class="card-head">
+        <div>
+          <h2 id="detailCustTitle">سجل الزبون</h2>
+          <div id="detailCustMeta" style="font-size:0.86rem;color:var(--muted);"></div>
+        </div>
+        <button id="closeDetailModalBtn" type="button" class="btn-secondary">إغلاق</button>
+      </div>
+
+      <div id="detailAdminBox" class="box-soft hidden">
+        <h3>إضافة تعامل جديد (بداية ونهاية + حساب تلقائي للساعات والسعر)</h3>
+        <div class="grid">
+          <div>
+            <label for="txTypeInput">نوع التعامل</label>
+            <select id="txTypeInput">
+              <option value="irrigation">جلسة ري (بداية ونهاية)</option>
+              <option value="day_hours">إضافة ساعات نهار</option>
+              <option value="night_hours">إضافة ساعات ليل</option>
+              <option value="payment">تسجيل دفعة مالية</option>
+              <option value="discount">إضافة تخفيض إضافي</option>
+            </select>
+          </div>
+          <div>
+            <label for="txPeriodInput">فترة الري (للحساب التلقائي)</label>
+            <select id="txPeriodInput">
+              <option value="day">نهار (يطبق تخفيض النهار)</option>
+              <option value="night">ليل (بدون تخفيض النهار)</option>
+            </select>
+          </div>
+          <div><label for="txStartInput">بداية الوقت والتاريخ</label><input id="txStartInput" type="datetime-local" /></div>
+          <div><label for="txEndInput">نهاية الوقت والتاريخ</label><input id="txEndInput" type="datetime-local" /></div>
+          <div><label for="txValueInput">الساعات / القيمة (تلقائي وقابل للتعديل)</label><input id="txValueInput" type="number" step="0.01" placeholder="0" /></div>
+          <div><label for="txAutoPricePreview">السعر المحسوب تلقائياً (ريال)</label><input id="txAutoPricePreview" type="text" readonly value="0" /></div>
+          <div style="grid-column: 1 / -1;"><label for="txNoteInput">ملاحظة / سبب</label><input id="txNoteInput" type="text" placeholder="مثال: ري سابق / تعديل يدوي بسيط" /></div>
+        </div>
+        <div style="margin-top:10px;"><button id="addTxBtn" type="button" class="btn-primary">حفظ التعامل في السجل</button></div>
+      </div>
+
+      <h3>سجل التعاملات</h3>
+      <div id="detailLogsList"></div>
+    </div>
+  </div>
+
+  <!-- تعديل حجز -->
+  <div id="editBookingModal" class="modal-backdrop">
+    <div class="card" style="width:100%;max-width:420px;margin:0;">
+      <h2>تعديل الحجز</h2>
+      <div style="margin-bottom:10px;"><label for="editFarmerInput">اسم المزارع</label><input id="editFarmerInput" type="text" /></div>
+      <div style="margin-bottom:10px;">
+        <label for="editCropInput">الفئة / المصدر</label>
+        <select id="editCropInput">
+          <option value="qat_valley_solar">القات - وادي - طاقة شمسية</option>
+          <option value="qat_valley_diesel">القات - وادي - ماكينة ديزل</option>
+          <option value="qat_high_solar">القات - مرتفعات - طاقة شمسية</option>
+          <option value="qat_high_diesel">القات - مرتفعات - ماكينة ديزل</option>
+          <option value="crop_valley_solar">الزرع - وادي - طاقة شمسية</option>
+          <option value="crop_valley_diesel">الزرع - وادي - ماكينة ديزل</option>
+        </select>
+      </div>
+      <div style="margin-bottom:12px;"><label for="editSlotInput">الموعد</label><input id="editSlotInput" type="text" /></div>
+      <div class="actions">
+        <button id="saveEditBookingBtn" type="button" class="btn-primary">حفظ التعديل</button>
+        <button id="cancelEditBookingBtn" type="button" class="btn-secondary">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- تعديل زبون -->
   <div id="editCustomerModal" class="modal-backdrop">
     <div class="card modal-card">
       <h2>تعديل سجل الزبون والري</h2>
@@ -351,9 +439,51 @@
         <div><label for="editCustName">اسم الزبون</label><input id="editCustName" type="text" /></div>
         <div><label for="editCustPhone">رقم الجوال</label><input id="editCustPhone" type="tel" class="mono" /></div>
         <div><label for="editCustPin">كلمة سر الزبون</label><input id="editCustPin" type="text" class="mono" /></div>
+        <div>
+          <label for="editCustRole">الدور / الصلاحية</label>
+          <select id="editCustRole">
+            <option value="customer">زبون</option>
+            <option value="supervisor">مشرف</option>
+          </select>
+        </div>
+        <div>
+          <label for="editCustRateKey">الفئة / المصدر</label>
+          <select id="editCustRateKey">
+            <option value="qat_valley_solar">القات - وادي - طاقة شمسية</option>
+            <option value="qat_valley_diesel">القات - وادي - ماكينة ديزل</option>
+            <option value="qat_high_solar">القات - مرتفعات - طاقة شمسية</option>
+            <option value="qat_high_diesel">القات - مرتفعات - ماكينة ديزل</option>
+            <option value="crop_valley_solar">الزرع - وادي - طاقة شمسية</option>
+            <option value="crop_valley_diesel">الزرع - وادي - ماكينة ديزل</option>
+          </select>
+        </div>
         <div><label for="editCustDayHours">ساعات النهار</label><input id="editCustDayHours" type="number" min="0" step="0.5" /></div>
         <div><label for="editCustNightHours">ساعات الليل</label><input id="editCustNightHours" type="number" min="0" step="0.5" /></div>
+        <div>
+          <label for="editCustStatus">الحالة / التلوين</label>
+          <select id="editCustStatus">
+            <option value="credit">أجل (أصفر)</option>
+            <option value="paid">مسدد (أخضر)</option>
+            <option value="exempt">معفي (أزرق)</option>
+          </select>
+        </div>
         <div><label for="editCustPaid">المدفوع</label><input id="editCustPaid" type="number" min="0" step="50" /></div>
+        <div>
+          <label for="editCustExtraDiscountType">نوع التخفيض الإضافي</label>
+          <select id="editCustExtraDiscountType">
+            <option value="amount">مبلغ ثابت</option>
+            <option value="percent">نسبة مئوية (%)</option>
+          </select>
+        </div>
+        <div><label for="editCustExtraDiscountVal">قيمة التخفيض الإضافي</label><input id="editCustExtraDiscountVal" type="number" min="0" step="50" /></div>
+        <div>
+          <label for="editCustDiscountIssuer">تذكرة التخفيض</label>
+          <select id="editCustDiscountIssuer">
+            <option value="المشرف">تذكرة المشرف</option>
+            <option value="المالك">تذكرة المالك</option>
+          </select>
+        </div>
+        <div><label for="editCustDiscountReason">سبب التخفيض</label><input id="editCustDiscountReason" type="text" /></div>
       </div>
       <div class="actions" style="margin-top:12px;">
         <button id="saveEditCustomerBtn" type="button" class="btn-primary">حفظ التعديل</button>
@@ -361,384 +491,718 @@
       </div>
     </div>
   </div>
+ <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
   <script>
-    const STORAGE_KEY = "ghazali_water_system_v3";
-    const OWNER_PIN = "5956";
-    const RATE_LABELS = {
-      qat_valley_solar: "القات - وادي - طاقة شمسية",
-      qat_valley_diesel: "القات - وادي - ماكينة ديزل",
-      qat_high_solar: "القات - مرتفعات - طاقة شمسية",
-      qat_high_diesel: "القات - مرتفعات - ماكينة ديزل",
-      crop_valley_solar: "الزرع - وادي - طاقة شمسية",
-      crop_valley_diesel: "الزرع - وادي - ماكينة ديزل"
-    };
+    (function () {
+      const ADMIN_PASS = "5956";
+      const STORAGE_STATE_KEY = "almanzoomah_state_v11";
+      const STORAGE_FB_KEY = "almanzoomah_fb_cfg";
+      const APP_URL = "https://malghazali1-source.github.io/Almanzoomah/";
+      const HEADER_PHRASES = [
+        "﴿ماشاءالله﴾",
+        "﴿وَنَبِّئْهُمْ أَنَّ الْمَاءَ قِسْمَةٌ بَيْنَهُمْ ۖ كُلُّ شِرْبٍ مُحْتَضَرٌ﴾"
+      ];
+      const DEFAULT_FB = {
+        apiKey: "AIzaSyBme7Q3xt1JX3veTHG9aZEa-4bfcSq2qd8",
+        projectId: "almanzoomah",
+        databaseURL: "https://almanzoomah-default-rtdb.firebaseio.com"
+      };
+      const RATE_LABELS = {
+        qat_valley_solar: "القات - وادي - طاقة شمسية",
+        qat_valley_diesel: "القات - وادي - ماكينة ديزل",
+        qat_high_solar: "القات - مرتفعات - طاقة شمسية",
+        qat_high_diesel: "القات - مرتفعات - ماكينة ديزل",
+        crop_valley_solar: "الزرع - وادي - طاقة شمسية",
+        crop_valley_diesel: "الزرع - وادي - ماكينة ديزل"
+      };
+      const PRICE_KEYS = Object.keys(RATE_LABELS);
+      const DEFAULT_PRICES = {
+        qat_valley_solar: 3000, qat_valley_diesel: 3500, qat_high_solar: 4000,
+        qat_high_diesel: 4500, crop_valley_solar: 2000, crop_valley_diesel: 3000
+      };
 
-    const defaultState = {
-      isOwner: false,
-      dayDiscountPct: 0,
-      prices: {
-        qat_valley_solar: 3000, qat_valley_diesel: 3500,
-        qat_high_solar: 4000, qat_high_diesel: 4500,
-        crop_valley_solar: 2000, crop_valley_diesel: 3000
-      },
-      bookings: [],
-      customers: [],      // زبائن فقط (يمكن ترقية أي منهم إلى مشرف لاحقاً)
-      supervisors: [],    // مشرفون مستقلون (ليسوا زبائن)
-      cloud: { apiKey: "", projectId: "", dbUrl: "" }
-    };
+      let state = loadState();
+      let isOwnerAdmin = false;
+      let loggedCustomerPhone = null;
+      let selectedCustomerIndex = null;
+      let editingBookingIndex = null;
+      let editingCustomerIndex = null;
+      let fbApp = null, db = null, stateRef = null;
 
-    let state = loadState();
-    let editingCustomerId = null;
+      const byId = (id) => document.getElementById(id);
+      const normalizePhone = (p) => String(p || "").replace(/\D+/g, "");
+      const generatePin = () => String(Math.floor(1000 + Math.random() * 9000));
+      const normalizeStatus = (s) => (s === "paid" || s === "exempt" ? s : "credit");
+      const getLoggedCustomerObj = () => {
+        if (!loggedCustomerPhone) return null;
+        return state.customers.find((c) => normalizePhone(c.phone) === loggedCustomerPhone) || null;
+      };
+      const canManage = () => {
+        if (isOwnerAdmin) return true;
+        const c = getLoggedCustomerObj();
+        return Boolean(c && c.role === "supervisor");
+      };
+      const currentActorName = () => {
+        if (isOwnerAdmin) return "المالك";
+        const c = getLoggedCustomerObj();
+        if (c) return `مشرف: ${c.name}`;
+        return "زائر";
+      };
+      const nowIsoLocal = () => {
+        const d = new Date();
+        d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+        return d.toISOString().slice(0, 16);
+      };
+      const escapeHtml = (str) => String(str || "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(defaultState);
-        return { ...structuredClone(defaultState), ...JSON.parse(raw) };
-      } catch {
-        return structuredClone(defaultState);
+      function getStatusBadge(status) {
+        if (status === "paid") return '<span class="badge badge-paid">مسدد</span>';
+        if (status === "exempt") return '<span class="badge badge-exempt">معفي</span>';
+        return '<span class="badge badge-credit">أجل</span>';
       }
-    }
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      render();
-    }
+      function normalizePrices(raw) {
+        const out = { ...DEFAULT_PRICES };
+        if (!raw || typeof raw !== "object") return out;
+        for (const k of PRICE_KEYS) {
+          if (raw[k] !== undefined && raw[k] !== null && !Number.isNaN(Number(raw[k]))) out[k] = Number(raw[k]);
+        }
+        return out;
+      }
 
-    function setMsg(text, isErr = false) {
-      const el = document.getElementById("adminMsg");
-      el.textContent = text;
-      el.className = isErr ? "msg err-text" : "msg";
-    }
+      function normalizeBookings(raw) {
+        if (!Array.isArray(raw)) return [];
+        return raw.filter(Boolean).map((b, i) => ({
+          id: b.id || `bk_${i}_${Date.now()}`,
+          farmer: String(b.farmer || ""),
+          rateKey: RATE_LABELS[b.rateKey] ? b.rateKey : "qat_valley_solar",
+          slot: String(b.slot || "")
+        }));
+      }
 
-    function calcCustomer(c) {
-      const rate = Number(state.prices[c.rateKey] || 0);
-      const dayH = Number(c.dayHours || 0);
-      const nightH = Number(c.nightHours || 0);
-      const dayDisc = Math.min(100, Math.max(0, Number(state.dayDiscountPct || 0))) / 100;
-      const original = (dayH + nightH) * rate;
-      const discount = dayH * rate * dayDisc;
-      const net = Math.max(0, original - discount);
-      const paid = Number(c.paid || 0);
-      const remaining = Math.max(0, net - paid);
-      return { hours: dayH + nightH, original, discount, net, paid, remaining };
-    }
+      function normalizeLogs(raw) {
+        if (!Array.isArray(raw)) return [];
+        return raw.filter(Boolean).map((l) => ({
+          time: String(l.time || new Date().toLocaleString("ar-YE")),
+          text: String(l.text || "")
+        }));
+      }
 
-    function render() {
-      const isOwner = !!state.isOwner;
-      document.getElementById("adminPanel").classList.toggle("hidden", !isOwner);
-      document.getElementById("actionsHeader").classList.toggle("hidden", !isOwner);
-      document.getElementById("customersActionsHeader").classList.toggle("hidden", !isOwner);
-      document.getElementById("pinColHeader").classList.toggle("hidden", !isOwner);
-      document.getElementById("toggleAdminBtn").textContent = isOwner ? "خروج المالك" : "دخول المالك";
-      document.getElementById("dayDiscountDisplay").textContent = state.dayDiscountPct || 0;
+      function normalizeAudit(raw) {
+        if (!Array.isArray(raw)) return [];
+        return raw.filter(Boolean).map((a) => ({
+          time: String(a.time || new Date().toLocaleString("ar-YE")),
+          actor: String(a.actor || "المالك"),
+          action: String(a.action || ""),
+          before: String(a.before || "-"),
+          after: String(a.after || "-")
+        }));
+      }
 
-      Object.entries(state.prices).forEach(([k, v]) => {
-        const cell = document.getElementById("p_" + k);
-        const inp = document.getElementById("in_" + k);
-        if (cell) cell.textContent = v;
-        if (inp) inp.value = v;
-      });
+      function normalizeCustomers(raw) {
+        if (!Array.isArray(raw)) return [];
+        return raw.filter(Boolean).map((c, i) => ({
+          id: c.id || `cu_${i}_${Date.now()}`,
+          name: String(c.name || ""),
+          phone: normalizePhone(c.phone || ""),
+          pin: String(c.pin || generatePin()),
+          role: c.role === "supervisor" ? "supervisor" : "customer",
+          rateKey: RATE_LABELS[c.rateKey] ? c.rateKey : "qat_valley_solar",
+          dayHours: Math.max(0, Number(c.dayHours ?? c.hours) || 0),
+          nightHours: Math.max(0, Number(c.nightHours) || 0),
+          status: normalizeStatus(c.status),
+          paid: Math.max(0, Number(c.paid) || 0),
+          extraDiscountType: c.extraDiscountType === "percent" ? "percent" : "amount",
+          extraDiscountVal: Math.max(0, Number(c.extraDiscountVal) || 0),
+          discountIssuer: c.discountIssuer === "المالك" ? "المالك" : "المشرف",
+          discountReason: String(c.discountReason || ""),
+          logs: normalizeLogs(c.logs)
+        }));
+      }
 
-      const bBody = document.getElementById("bookingsBody");
-      bBody.innerHTML = state.bookings.length
-        ? state.bookings.map(b => `
-            <tr>
-              <td>${b.farmer}</td>
-              <td>${RATE_LABELS[b.crop] || b.crop}</td>
-              <td>${b.slot}</td>
-              ${isOwner ? `<td><button type="button" class="btn-danger" onclick="deleteBooking('${b.id}')">حذف</button></td>` : ""}
-            </tr>
-          `).join("")
-        : `<tr><td colspan="${isOwner ? 4 : 3}">لا توجد حجوزات حالياً</td></tr>`;
+      function loadState() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_STATE_KEY) || "null");
+          if (!raw) return { prices: { ...DEFAULT_PRICES }, dayDiscountPct: 0, bookings: [], customers: [], auditLog: [] };
+          return {
+            prices: normalizePrices(raw.prices),
+            dayDiscountPct: Math.min(100, Math.max(0, Number(raw.dayDiscountPct) || 0)),
+            bookings: normalizeBookings(raw.bookings),
+            customers: normalizeCustomers(raw.customers),
+            auditLog: normalizeAudit(raw.auditLog)
+          };
+        } catch (_) {
+          return { prices: { ...DEFAULT_PRICES }, dayDiscountPct: 0, bookings: [], customers: [], auditLog: [] };
+        }
+      }
 
-      const supList = document.getElementById("supervisorsList");
-      const promotedSups = state.customers.filter(c => c.role === "supervisor").map(c =>
-        `<span class="cust-chip">${c.name} <span class="badge badge-sup">زبون مُرقّى</span></span>`
-      );
-      const standaloneSups = state.supervisors.map(s =>
-        `<span class="cust-chip">${s.name} <span class="badge badge-sup">مشرف مستقل</span>${isOwner ? ` <button type="button" class="btn-danger" style="padding:2px 7px;font-size:0.75rem" onclick="deleteSupervisor('${s.id}')">×</button>` : ""}</span>`
-      );
-      supList.innerHTML = [...standaloneSups, ...promotedSups].join("") || `<span style="color:var(--muted)">لا يوجد مشرفون بعد</span>`;
+      function saveStateLocal() { localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state)); }
 
-      const cBody = document.getElementById("customersBody");
-      const cChips = document.getElementById("customerChips");
-      let totH = 0, totD = 0, totN = 0, totP = 0, totR = 0;
+      function recordAudit(action, beforeObj, afterObj) {
+        state.auditLog = state.auditLog || [];
+        state.auditLog.unshift({
+          time: new Date().toLocaleString("ar-YE"),
+          actor: currentActorName(),
+          action,
+          before: beforeObj ? JSON.stringify(beforeObj) : "-",
+          after: afterObj ? JSON.stringify(afterObj) : "-"
+        });
+      }
 
-      if (!state.customers.length) {
-        cBody.innerHTML = `<tr><td colspan="${isOwner ? 12 : 11}">لا توجد سجلات زبائن حالياً</td></tr>`;
-        cChips.innerHTML = "";
-      } else {
-        cChips.innerHTML = state.customers.map(c =>
-          `<span class="cust-chip">${c.name}${c.role === "supervisor" ? ' <span class="badge badge-sup">مشرف</span>' : ""}</span>`
-        ).join("");
+      function calcHoursBetween(startVal, endVal) {
+        if (!startVal || !endVal) return null;
+        const s = new Date(startVal).getTime();
+        const e = new Date(endVal).getTime();
+        if (Number.isNaN(s) || Number.isNaN(e) || e <= s) return null;
+        return Math.round(((e - s) / (1000 * 60 * 60)) * 100) / 100;
+      }
 
-        cBody.innerHTML = state.customers.map(c => {
-          const calc = calcCustomer(c);
-          totH += calc.hours; totD += calc.discount; totN += calc.net; totP += calc.paid; totR += calc.remaining;
-          const isSup = c.role === "supervisor";
-          const promoteBtn = isSup
-            ? `<span class="badge badge-sup">مشرف</span>`
-            : `<button type="button" class="btn-sup" onclick="promoteCustomer('${c.id}')">تحويل إلى مشرف</button>`;
-          return `
-            <tr class="row-${c.status || "credit"}">
-              <td>${c.name} ${isSup ? '<span class="badge badge-sup">مشرف</span>' : '<span class="badge badge-exempt">زبون</span>'}</td>
-              <td class="mono">${c.phone || "-"}</td>
-              ${isOwner ? `<td class="mono">${c.pin || "-"}</td>` : ""}
-              <td>${RATE_LABELS[c.rateKey] || c.rateKey}</td>
-              <td>${c.dayHours || 0} / ${c.nightHours || 0}</td>
-              <td><span class="badge badge-${c.status || "credit"}">${c.status === "paid" ? "مسدد" : c.status === "exempt" ? "معفي" : "أجل"}</span></td>
-              <td>${Math.round(calc.original)}</td>
-              <td>${Math.round(calc.discount)}</td>
-              <td>${Math.round(calc.net)}</td>
-              <td>${Math.round(calc.paid)}</td>
-              <td>${Math.round(calc.remaining)}</td>
-              ${isOwner ? `<td><div class="row-actions">${promoteBtn}<button type="button" class="btn-secondary" onclick="openEditCustomer('${c.id}')">تعديل</button><button type="button" class="btn-danger" onclick="deleteCustomer('${c.id}')">حذف</button></div></td>` : ""}
-            </tr>
-          `;
+      function computeAutoTxPrice(customer, type, period, value) {
+        const val = Math.max(0, Number(value) || 0);
+        if (!customer) return 0;
+        if (type === "payment" || type === "discount") return val;
+        const rate = Number(state.prices[customer.rateKey]) || 0;
+        const dayPct = Math.min(100, Math.max(0, Number(state.dayDiscountPct) || 0));
+        const isDay = type === "day_hours" || (type === "irrigation" && period === "day");
+        const rawPrice = val * rate;
+        return Math.round(isDay ? rawPrice * (1 - dayPct / 100) : rawPrice);
+      }
+
+      function refreshTxAutoCalc(forceHoursFromRange = false) {
+        if (selectedCustomerIndex === null) return;
+        const c = state.customers[selectedCustomerIndex];
+        if (!c) return;
+        const type = byId("txTypeInput").value;
+        const period = byId("txPeriodInput").value;
+        if (forceHoursFromRange && (type === "irrigation" || type === "day_hours" || type === "night_hours")) {
+          const diff = calcHoursBetween(byId("txStartInput").value, byId("txEndInput").value);
+          if (diff !== null) byId("txValueInput").value = diff;
+        }
+        const val = Number(byId("txValueInput").value) || 0;
+        byId("txAutoPricePreview").value = String(computeAutoTxPrice(c, type, period, val));
+      }
+
+      function computeCustomerCalc(c) {
+        const rate = Number(state.prices[c.rateKey]) || 0;
+        const dayHours = Number(c.dayHours) || 0;
+        const nightHours = Number(c.nightHours) || 0;
+        const totalHours = dayHours + nightHours;
+        const originalTotal = totalHours * rate;
+        const dayDiscount = (dayHours * rate) * (Math.min(100, Math.max(0, Number(state.dayDiscountPct) || 0)) / 100);
+        const afterDay = Math.max(0, originalTotal - dayDiscount);
+        const extraVal = Math.max(0, Number(c.extraDiscountVal) || 0);
+        const extraDiscount = c.extraDiscountType === "percent"
+          ? Math.min(afterDay, afterDay * (Math.min(100, extraVal) / 100))
+          : Math.min(afterDay, extraVal);
+        const totalDiscount = dayDiscount + extraDiscount;
+        const netTotal = Math.max(0, originalTotal - totalDiscount);
+        const isExempt = c.status === "exempt";
+        const paid = isExempt ? 0 : (c.status === "paid" ? netTotal : Math.max(0, Number(c.paid) || 0));
+        const remaining = isExempt ? 0 : Math.max(0, netTotal - paid);
+        return { totalHours, originalTotal, totalDiscount, netTotal, paid, remaining, isExempt };
+      }
+
+      function renderDiscountTicket(c, calc) {
+        const parts = [];
+        if (calc.totalDiscount > 0) parts.push(`تخفيض: ${Math.round(calc.totalDiscount)}`);
+        if (c.discountReason) parts.push(`السبب: ${escapeHtml(c.discountReason)}`);
+        if (!parts.length) return "<span>0</span>";
+        return `<div><strong>${Math.round(calc.totalDiscount)}</strong></div><div class="ticket">تذكرة ${escapeHtml(c.discountIssuer)} — ${parts.join(" | ")}</div>`;
+      }
+
+      function renderLogsHtml(logs) {
+        if (!logs || !logs.length) return '<div style="color:var(--muted);font-size:0.88rem;">لا توجد تعاملات مسجلة بعد.</div>';
+        return logs.map((l) => `<div class="log-item"><span class="log-time">${escapeHtml(l.time)}</span><div>${escapeHtml(l.text)}</div></div>`).join("");
+      }
+
+      function renderAuditHtml() {
+        const list = state.auditLog || [];
+        if (!list.length) return '<div style="color:var(--muted);font-size:0.88rem;">لا توجد تغييرات مسجلة بعد.</div>';
+        return list.map((a) => `<div class="audit-item">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <strong>${escapeHtml(a.action)} — (${escapeHtml(a.actor)})</strong>
+            <span class="log-time">${escapeHtml(a.time)}</span>
+          </div>
+          <div class="audit-diff"><div><strong>قبل:</strong> <span class="mono">${escapeHtml(a.before)}</span></div><div><strong>بعد:</strong> <span class="mono">${escapeHtml(a.after)}</span></div></div>
+        </div>`).join("");
+      }
+
+      function buildSmsLink(c) {
+        const body = `مرحباً ${c.name}، كلمة سر دخولك في منظومة محمد ناجي الغزالي هي: ${c.pin} — الرابط: ${APP_URL}`;
+        return `sms:${c.phone ? encodeURIComponent(c.phone) : ""}?body=${encodeURIComponent(body)}`;
+      }
+
+      function setAdminMsg(text, isErr = false) {
+        const el = byId("adminMsg");
+        el.className = "msg" + (isErr ? " err-text" : "");
+        el.textContent = text;
+      }
+      function logCloud(msg) { byId("cloudLog").textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n` + byId("cloudLog").textContent; }
+      function setStatus(mode, text) { byId("connDot").className = "dot " + (mode === "ok" ? "ok" : mode === "err" ? "err" : ""); byId("connText").textContent = text; }
+
+      function openCustomerDetail(index) {
+        const c = state.customers[index];
+        if (!c) return;
+        selectedCustomerIndex = index;
+        const calc = computeCustomerCalc(c);
+        byId("detailCustTitle").textContent = `سجل الزبون: ${c.name}`;
+        byId("detailCustMeta").textContent = `الجوال: ${c.phone || "-"} | الدور: ${c.role === "supervisor" ? "مشرف" : "زبون"} | الساعات: ${calc.totalHours} | المتبقي: ${calc.isExempt ? "0 (معفي)" : Math.round(calc.remaining)}`;
+        byId("detailAdminBox").classList.toggle("hidden", !canManage());
+        const nowVal = nowIsoLocal();
+        byId("txStartInput").value = nowVal;
+        byId("txEndInput").value = nowVal;
+        byId("txPeriodInput").value = "day";
+        byId("txValueInput").value = "";
+        byId("txAutoPricePreview").value = "0";
+        byId("detailLogsList").innerHTML = renderLogsHtml(c.logs);
+        byId("customerDetailModal").style.display = "flex";
+      }
+
+      function renderCustomerPortal() {
+        const card = byId("customerPortalCard");
+        if (!loggedCustomerPhone) { card.classList.add("hidden"); return; }
+        const matches = state.customers.filter((c) => normalizePhone(c.phone) === loggedCustomerPhone);
+        if (!matches.length) { loggedCustomerPhone = null; card.classList.add("hidden"); return; }
+        card.classList.remove("hidden");
+        byId("portalCustomerName").textContent = matches[0].name;
+        byId("portalCustomerPhone").textContent = matches[0].phone || "-";
+        byId("portalSupBadge").classList.toggle("hidden", matches[0].role !== "supervisor");
+
+        let h = 0, d = 0, t = 0, p = 0, r = 0;
+        const allLogs = [];
+        byId("portalRecordsBody").innerHTML = matches.map((c) => {
+          const calc = computeCustomerCalc(c);
+          h += calc.totalHours;
+          if (!calc.isExempt) { d += calc.totalDiscount; t += calc.netTotal; p += calc.paid; r += calc.remaining; }
+          (c.logs || []).forEach((l) => allLogs.push(l));
+          return `<tr class="row-${c.status}">
+            <td>${escapeHtml(RATE_LABELS[c.rateKey] || c.rateKey)}</td>
+            <td>${c.dayHours} ن / ${c.nightHours} ل</td>
+            <td>${getStatusBadge(c.status)}</td>
+            <td>${Math.round(calc.originalTotal)}</td>
+            <td>${renderDiscountTicket(c, calc)}</td>
+            <td>${Math.round(calc.netTotal)}</td>
+            <td>${Math.round(calc.paid)}</td>
+            <td>${calc.isExempt ? "0 (معفي)" : Math.round(calc.remaining)}</td>
+          </tr>`;
         }).join("");
+        byId("pHours").textContent = h;
+        byId("pDiscount").textContent = Math.round(d);
+        byId("pTotal").textContent = Math.round(t);
+        byId("pPaid").textContent = Math.round(p);
+        byId("pRemaining").textContent = Math.round(r);
+        byId("portalLogsList").innerHTML = renderLogsHtml(allLogs);
       }
 
-      document.getElementById("sumHours").textContent = totH;
-      document.getElementById("sumDiscount").textContent = Math.round(totD);
-      document.getElementById("sumTotal").textContent = Math.round(totN);
-      document.getElementById("sumPaid").textContent = Math.round(totP);
-      document.getElementById("sumRemaining").textContent = Math.round(totR);
-    }
+      function render() {
+        const manage = canManage();
+        byId("toggleAdminBtn").textContent = isOwnerAdmin ? "خروج المالك" : "دخول المالك";
+        byId("adminPanel").classList.toggle("hidden", !manage);
+        byId("adminRoleLabel").textContent = isOwnerAdmin ? "وضع المالك" : (manage ? "وضع المشرف" : "");
+        byId("ownerAuditBox").classList.toggle("hidden", !isOwnerAdmin);
+        if (isOwnerAdmin) byId("ownerAuditList").innerHTML = renderAuditHtml();
 
-    window.promoteCustomer = function (id) {
-      if (!state.isOwner) return;
-      const c = state.customers.find(x => x.id === id);
-      if (!c) return;
-      c.role = "supervisor";
-      c.promotedAt = new Date().toISOString();
-      saveState();
-      setMsg(`تم تحويل الزبون «${c.name}» إلى مشرف مع الإبقاء على سجله كزبون.`);
-    };
+        byId("actionsHeader").classList.toggle("hidden", !manage);
+        byId("pinColHeader").classList.toggle("hidden", !manage);
+        byId("customersActionsHeader").classList.toggle("hidden", !manage);
 
-    window.deleteCustomer = function (id) {
-      if (!state.isOwner) return;
-      state.customers = state.customers.filter(x => x.id !== id);
-      saveState();
-      setMsg("تم حذف سجل الزبون.");
-    };
+        byId("dayDiscountDisplay").textContent = state.dayDiscountPct;
+        const dayInp = byId("dayDiscountPctInput");
+        if (dayInp && document.activeElement !== dayInp) dayInp.value = state.dayDiscountPct;
+        for (const k of PRICE_KEYS) {
+          const cell = byId("p_" + k), inp = byId("in_" + k);
+          if (cell) cell.textContent = state.prices[k];
+          if (inp && document.activeElement !== inp) inp.value = state.prices[k];
+        }
 
-    window.deleteSupervisor = function (id) {
-      if (!state.isOwner) return;
-      state.supervisors = state.supervisors.filter(x => x.id !== id);
-      saveState();
-      setMsg("تم حذف المشرف المستقل.");
-    };
+        const bBody = byId("bookingsBody");
+        bBody.innerHTML = state.bookings.length
+          ? state.bookings.map((b, i) => `<tr>
+              <td>${escapeHtml(b.farmer)}</td><td>${escapeHtml(RATE_LABELS[b.rateKey] || b.rateKey)}</td><td>${escapeHtml(b.slot)}</td>
+              ${manage ? `<td><div class="row-actions">
+                <button type="button" class="btn-secondary" data-b-action="edit" data-index="${i}">تعديل</button>
+                <button type="button" class="btn-danger" data-b-action="delete" data-index="${i}">حذف</button>
+              </div></td>` : ""}
+            </tr>`).join("")
+          : `<tr><td colspan="${manage ? 4 : 3}">لا توجد حجوزات حالياً</td></tr>`;
 
-    window.deleteBooking = function (id) {
-      if (!state.isOwner) return;
-      state.bookings = state.bookings.filter(x => x.id !== id);
-      saveState();
-    };
+        byId("customerChips").innerHTML = state.customers.length
+          ? state.customers.map((c, i) => {
+              const active = selectedCustomerIndex === i ? "active" : "";
+              const sup = c.role === "supervisor" ? "sup" : "";
+              return `<button type="button" class="cust-chip ${active} ${sup}" data-open-cust="${i}">
+                ${escapeHtml(c.name)} ${c.role === "supervisor" ? "(مشرف)" : ""}
+              </button>`;
+            }).join("")
+          : '<span style="color:var(--muted);font-size:0.88rem;">لا يوجد زبائن بعد.</span>';
 
-    window.openEditCustomer = function (id) {
-      if (!state.isOwner) return;
-      const c = state.customers.find(x => x.id === id);
-      if (!c) return;
-      editingCustomerId = id;
-      document.getElementById("editCustName").value = c.name || "";
-      document.getElementById("editCustPhone").value = c.phone || "";
-      document.getElementById("editCustPin").value = c.pin || "";
-      document.getElementById("editCustDayHours").value = c.dayHours || 0;
-      document.getElementById("editCustNightHours").value = c.nightHours || 0;
-      document.getElementById("editCustPaid").value = c.paid || 0;
-      document.getElementById("editCustomerModal").classList.add("open");
-    };
+        const cBody = byId("customersBody");
+        let sumH = 0, sumD = 0, sumT = 0, sumP = 0, sumR = 0;
+        if (!state.customers.length) {
+          cBody.innerHTML = `<tr><td colspan="${manage ? 12 : 10}">لا توجد سجلات زبائن حالياً</td></tr>`;
+        } else {
+          cBody.innerHTML = state.customers.map((c, i) => {
+            const calc = computeCustomerCalc(c);
+            sumH += calc.totalHours;
+            if (!calc.isExempt) { sumD += calc.totalDiscount; sumT += calc.netTotal; sumP += calc.paid; sumR += calc.remaining; }
+            const heavy = calc.totalHours >= 10 ? "row-heavy" : "";
+            return `<tr class="row-${c.status} ${heavy}">
+              <td>
+                <button type="button" class="btn-secondary" style="padding:4px 8px;" data-open-cust="${i}">${escapeHtml(c.name)}</button>
+                ${c.role === "supervisor" ? '<span class="badge badge-sup">مشرف</span>' : ""}
+              </td>
+              <td class="mono">${escapeHtml(c.phone || "-")}</td>
+              ${manage ? `<td class="mono">${escapeHtml(c.pin)}</td>` : ""}
+              <td>${escapeHtml(RATE_LABELS[c.rateKey] || c.rateKey)}</td>
+              <td>${c.dayHours} ن / ${c.nightHours} ل</td>
+              <td>${getStatusBadge(c.status)}</td>
+              <td>${Math.round(calc.originalTotal)}</td>
+              <td>${renderDiscountTicket(c, calc)}</td>
+              <td>${Math.round(calc.netTotal)}</td>
+              <td>${Math.round(calc.paid)}</td>
+              <td>${calc.isExempt ? "0 (معفي)" : Math.round(calc.remaining)}</td>
+              ${manage ? `<td><div class="row-actions">
+                ${isOwnerAdmin ? `<button type="button" class="btn-primary" data-c-action="sup" data-index="${i}">${c.role === "supervisor" ? "إلغاء إشراف" : "ترقية لمشرف"}</button>` : ""}
+                <a class="btn-sms" href="${buildSmsLink(c)}">SMS</a>
+                <button type="button" class="btn-secondary" data-c-action="edit" data-index="${i}">تعديل</button>
+                <button type="button" class="btn-danger" data-c-action="delete" data-index="${i}">حذف</button>
+              </div></td>` : ""}
+            </tr>`;
+          }).join("");
+        }
 
-    document.getElementById("saveEditCustomerBtn").addEventListener("click", () => {
-      const c = state.customers.find(x => x.id === editingCustomerId);
-      if (!c) return;
-      c.name = document.getElementById("editCustName").value.trim() || c.name;
-      c.phone = document.getElementById("editCustPhone").value.trim();
-      c.pin = document.getElementById("editCustPin").value.trim();
-      c.dayHours = Number(document.getElementById("editCustDayHours").value || 0);
-      c.nightHours = Number(document.getElementById("editCustNightHours").value || 0);
-      c.paid = Number(document.getElementById("editCustPaid").value || 0);
-      document.getElementById("editCustomerModal").classList.remove("open");
-      saveState();
-      setMsg(`تم تحديث سجل «${c.name}».`);
-    });
+        byId("sumHours").textContent = sumH;
+        byId("sumDiscount").textContent = Math.round(sumD);
+        byId("sumTotal").textContent = Math.round(sumT);
+        byId("sumPaid").textContent = Math.round(sumP);
+        byId("sumRemaining").textContent = Math.round(sumR);
+        renderCustomerPortal();
+      }
 
-    document.getElementById("cancelEditCustomerBtn").addEventListener("click", () => {
-      document.getElementById("editCustomerModal").classList.remove("open");
-    });
+      function syncStateToCloud(label) {
+        if (!canManage()) return;
+        saveStateLocal();
+        render();
+        if (!db) { setAdminMsg("تم الحفظ محلياً (السحابة غير متصلة).", true); return; }
+        db.ref("almanzoomah_state").set(state)
+          .then(() => { setAdminMsg(`تمت مزامنة (${label}).`); logCloud(`مزامنة ناجحة (${label})`); })
+          .catch((err) => { setAdminMsg(`فشلت المزامنة: ${err.message}`, true); logCloud(`فشل: ${err.message}`); });
+      }
 
-    document.getElementById("addCustomerBtn").addEventListener("click", () => {
-      const name = document.getElementById("custNameInput").value.trim();
-      if (!name) return setMsg("اكتب اسم الزبون أولاً.", true);
-      state.customers.push({
-        id: "c_" + Date.now(),
-        name,
-        phone: document.getElementById("custPhoneInput").value.trim(),
-        pin: document.getElementById("custPinInput").value.trim() || String(Math.floor(1000 + Math.random() * 9000)),
-        role: "customer",
-        rateKey: document.getElementById("custRateKeyInput").value,
-        dayHours: Number(document.getElementById("custDayHoursInput").value || 0),
-        nightHours: Number(document.getElementById("custNightHoursInput").value || 0),
-        status: document.getElementById("custStatusInput").value,
-        paid: Number(document.getElementById("custPaidInput").value || 0)
+      function startVerseCycle() {
+        const el = byId("headerVerse");
+        let idx = 0;
+        el.textContent = HEADER_PHRASES[0];
+        setInterval(() => {
+          el.classList.add("fading");
+          setTimeout(() => { idx = (idx + 1) % HEADER_PHRASES.length; el.textContent = HEADER_PHRASES[idx]; el.classList.remove("fading"); }, 350);
+        }, 6000);
+      }
+
+      function initFirebase(cfg) {
+        try {
+          if (!window.firebase || !cfg.databaseURL || !cfg.projectId) { setStatus("err", "إعدادات غير مكتملة"); return; }
+          if (stateRef) { stateRef.off(); stateRef = null; }
+          if (fbApp && typeof fbApp.delete === "function") fbApp.delete().catch(() => {});
+          setStatus("wait", "جاري الاتصال...");
+          fbApp = firebase.initializeApp({ apiKey: cfg.apiKey, projectId: cfg.projectId, databaseURL: cfg.databaseURL }, "app_" + Date.now());
+          db = fbApp.database();
+          db.ref(".info/connected").on("value", (snap) => setStatus(snap.val() === true ? "ok" : "err", snap.val() === true ? "متصل بـ Firebase" : "غير متصل بالسحابة"));
+          stateRef = db.ref("almanzoomah_state");
+          stateRef.on("value", (snap) => {
+            const val = snap.val();
+            if (!val) return;
+            state = {
+              prices: normalizePrices(val.prices),
+              dayDiscountPct: Math.min(100, Math.max(0, Number(val.dayDiscountPct) || 0)),
+              bookings: normalizeBookings(val.bookings),
+              customers: normalizeCustomers(val.customers),
+              auditLog: normalizeAudit(val.auditLog)
+            };
+            saveStateLocal();
+            render();
+          });
+        } catch (e) { setStatus("err", "خطأ في الاتصال"); }
+      }
+
+      byId("toggleAdminBtn").addEventListener("click", () => {
+        if (isOwnerAdmin) { isOwnerAdmin = false; render(); return; }
+        byId("pinInput").value = ""; byId("pinError").classList.add("hidden");
+        byId("pinModal").style.display = "flex"; byId("pinInput").focus();
       });
-      document.getElementById("custNameInput").value = "";
-      saveState();
-      setMsg(`تمت إضافة الزبون «${name}».`);
-    });
-
-    document.getElementById("addSupervisorBtn").addEventListener("click", () => {
-      const name = document.getElementById("supNameInput").value.trim();
-      if (!name) return setMsg("اكتب اسم المشرف أولاً.", true);
-      state.supervisors.push({
-        id: "s_" + Date.now(),
-        name,
-        phone: document.getElementById("supPhoneInput").value.trim(),
-        pin: document.getElementById("supPinInput").value.trim() || String(Math.floor(1000 + Math.random() * 9000)),
-        note: document.getElementById("supNoteInput").value.trim(),
-        createdAt: new Date().toISOString()
+      byId("cancelPinBtn").addEventListener("click", () => { byId("pinModal").style.display = "none"; });
+      byId("confirmPinBtn").addEventListener("click", () => {
+        if (byId("pinInput").value.trim() === ADMIN_PASS) { isOwnerAdmin = true; loggedCustomerPhone = null; byId("pinModal").style.display = "none"; render(); }
+        else byId("pinError").classList.remove("hidden");
       });
-      document.getElementById("supNameInput").value = "";
-      saveState();
-      setMsg(`تمت إضافة المشرف المستقل «${name}» دون إضافته لقائمة الزبائن.`);
-    });
 
-    document.getElementById("genPinBtn").addEventListener("click", () => {
-      document.getElementById("custPinInput").value = String(Math.floor(1000 + Math.random() * 9000));
-    });
-
-    document.getElementById("saveDayDiscountBtn").addEventListener("click", () => {
-      state.dayDiscountPct = Math.min(100, Math.max(0, Number(document.getElementById("dayDiscountPctInput").value || 0)));
-      saveState();
-      setMsg("تم حفظ نسبة تخفيض النهار.");
-    });
-
-    document.getElementById("savePricesBtn").addEventListener("click", () => {
-      Object.keys(state.prices).forEach(k => {
-        state.prices[k] = Number(document.getElementById("in_" + k).value || state.prices[k]);
+      byId("customerPortalBtn").addEventListener("click", () => {
+        byId("loginPhoneInput").value = ""; byId("loginCustPinInput").value = ""; byId("customerLoginError").classList.add("hidden");
+        byId("customerLoginModal").style.display = "flex";
       });
-      saveState();
-      setMsg("تم حفظ الأسعار.");
-    });
+      byId("cancelCustomerLoginBtn").addEventListener("click", () => { byId("customerLoginModal").style.display = "none"; });
+      byId("confirmCustomerLoginBtn").addEventListener("click", () => {
+        const phone = normalizePhone(byId("loginPhoneInput").value), pin = byId("loginCustPinInput").value.trim();
+        const found = state.customers.find((c) => normalizePhone(c.phone) === phone && String(c.pin) === pin);
+        if (found) { isOwnerAdmin = false; loggedCustomerPhone = phone; byId("customerLoginModal").style.display = "none"; render(); }
+        else byId("customerLoginError").classList.remove("hidden");
+      });
+      byId("logoutCustomerBtn").addEventListener("click", () => { loggedCustomerPhone = null; render(); });
 
-    document.getElementById("addBookingBtn").addEventListener("click", () => {
-      const farmer = document.getElementById("farmerInput").value.trim();
-      const slot = document.getElementById("slotInput").value.trim();
-      if (!farmer || !slot) return setMsg("أدخل اسم المزارع والموعد.", true);
-      state.bookings.push({ id: "b_" + Date.now(), farmer, crop: document.getElementById("cropInput").value, slot });
-      document.getElementById("farmerInput").value = "";
-      document.getElementById("slotInput").value = "";
-      saveState();
-      setMsg("تمت إضافة الحجز.");
-    });
+      byId("clearAuditBtn").addEventListener("click", () => {
+        if (!isOwnerAdmin) return;
+        if (confirm("هل أنت متأكد من مسح سجل مراجعة المالك؟")) {
+          state.auditLog = [];
+          syncStateToCloud("مسح سجل المراجعة");
+        }
+      });
 
-    document.querySelectorAll(".tab").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        const t = btn.dataset.tab;
-        ["tabBookings", "tabCustomers", "tabCloud"].forEach(id => {
-          document.getElementById(id).classList.toggle("hidden", id !== t);
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-open-cust]");
+        if (!btn) return;
+        openCustomerDetail(Number(btn.dataset.openCust));
+      });
+      byId("closeDetailModalBtn").addEventListener("click", () => { selectedCustomerIndex = null; byId("customerDetailModal").style.display = "none"; });
+
+      ["txTypeInput", "txPeriodInput", "txValueInput"].forEach((id) => {
+        byId(id).addEventListener("input", () => refreshTxAutoCalc(false));
+        byId(id).addEventListener("change", () => refreshTxAutoCalc(false));
+      });
+      ["txStartInput", "txEndInput"].forEach((id) => {
+        byId(id).addEventListener("change", () => refreshTxAutoCalc(true));
+      });
+
+      byId("addTxBtn").addEventListener("click", () => {
+        if (!canManage() || selectedCustomerIndex === null) return;
+        const c = state.customers[selectedCustomerIndex];
+        if (!c) return;
+        const type = byId("txTypeInput").value;
+        const period = byId("txPeriodInput").value;
+        const startRaw = byId("txStartInput").value;
+        const endRaw = byId("txEndInput").value;
+        const rangeHours = calcHoursBetween(startRaw, endRaw);
+        const manualVal = Number(byId("txValueInput").value);
+        const val = Number.isFinite(manualVal) && byId("txValueInput").value !== ""
+          ? Math.max(0, manualVal)
+          : Math.max(0, rangeHours || 0);
+        const note = byId("txNoteInput").value.trim();
+        const spanLabel = (startRaw || endRaw)
+          ? `من ${startRaw ? startRaw.replace("T", " ") : "-"} إلى ${endRaw ? endRaw.replace("T", " ") : "-"}`
+          : new Date().toLocaleString("ar-YE");
+        const autoPrice = computeAutoTxPrice(c, type, period, val);
+        const beforeSnap = { name: c.name, dayHours: c.dayHours, nightHours: c.nightHours, paid: c.paid, extraDiscountVal: c.extraDiscountVal };
+        c.logs = c.logs || [];
+
+        if (type === "irrigation") {
+          if (period === "night") c.nightHours = Math.max(0, Math.round((c.nightHours + val) * 100) / 100);
+          else c.dayHours = Math.max(0, Math.round((c.dayHours + val) * 100) / 100);
+          c.logs.unshift({ time: spanLabel, text: `${currentActorName()}: ري (${period === "night" ? "ليل" : "نهار"}) ${val} ساعة — السعر التلقائي: ${autoPrice}${note ? " — " + note : ""}` });
+        } else if (type === "day_hours") {
+          c.dayHours = Math.max(0, Math.round((c.dayHours + val) * 100) / 100);
+          c.logs.unshift({ time: spanLabel, text: `${currentActorName()}: إضافة ${val} ساعة نهار — السعر التلقائي: ${autoPrice}${note ? " — " + note : ""}` });
+        } else if (type === "night_hours") {
+          c.nightHours = Math.max(0, Math.round((c.nightHours + val) * 100) / 100);
+          c.logs.unshift({ time: spanLabel, text: `${currentActorName()}: إضافة ${val} ساعة ليل — السعر التلقائي: ${autoPrice}${note ? " — " + note : ""}` });
+        } else if (type === "payment") {
+          c.paid = Math.max(0, c.paid + val);
+          c.logs.unshift({ time: spanLabel, text: `${currentActorName()}: تسجيل دفعة ${val}${note ? " — " + note : ""}` });
+        } else if (type === "discount") {
+          c.extraDiscountVal = Math.max(0, c.extraDiscountVal + val);
+          c.logs.unshift({ time: spanLabel, text: `${currentActorName()}: إضافة تخفيض ${val}${note ? " — " + note : ""}` });
+        }
+
+        const afterSnap = { name: c.name, dayHours: c.dayHours, nightHours: c.nightHours, paid: c.paid, extraDiscountVal: c.extraDiscountVal };
+        recordAudit("إضافة تعامل للزبون", beforeSnap, afterSnap);
+        byId("txValueInput").value = ""; byId("txNoteInput").value = "";
+        syncStateToCloud("إضافة تعامل");
+        openCustomerDetail(selectedCustomerIndex);
+      });
+
+      document.querySelectorAll(".tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!canManage()) return;
+          document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const t = btn.dataset.tab;
+          byId("tabBookings").classList.toggle("hidden", t !== "tabBookings");
+          byId("tabCustomers").classList.toggle("hidden", t !== "tabCustomers");
+          byId("tabCloud").classList.toggle("hidden", t !== "tabCloud");
         });
       });
-    });
 
-    document.getElementById("toggleAdminBtn").addEventListener("click", () => {
-      if (state.isOwner) {
-        state.isOwner = false;
-        saveState();
-        return;
-      }
-      document.getElementById("pinError").classList.add("hidden");
-      document.getElementById("pinInput").value = "";
-      document.getElementById("pinModal").classList.add("open");
-    });
+      byId("genPinBtn").addEventListener("click", () => { if (canManage()) byId("custPinInput").value = generatePin(); });
+      byId("savePricesBtn").addEventListener("click", () => {
+        if (!canManage()) return;
+        const beforeSnap = { ...state.prices };
+        for (const k of PRICE_KEYS) state.prices[k] = Number(byId("in_" + k).value) || 0;
+        recordAudit("تحديث الأسعار", beforeSnap, state.prices);
+        syncStateToCloud("تحديث الأسعار");
+      });
+      byId("saveDayDiscountBtn").addEventListener("click", () => {
+        if (!canManage()) return;
+        const beforeSnap = { dayDiscountPct: state.dayDiscountPct };
+        state.dayDiscountPct = Math.min(100, Math.max(0, Number(byId("dayDiscountPctInput").value) || 0));
+        recordAudit("تحديث تخفيض النهار", beforeSnap, { dayDiscountPct: state.dayDiscountPct });
+        syncStateToCloud("تحديث تخفيض النهار");
+      });
+      byId("addBookingBtn").addEventListener("click", () => {
+        if (!canManage()) return;
+        const farmer = byId("farmerInput").value.trim(), slot = byId("slotInput").value.trim();
+        if (!farmer || !slot) { setAdminMsg("يرجى إدخال اسم المزارع والموعد.", true); return; }
+        const bk = { id: "bk_" + Date.now(), farmer, rateKey: byId("cropInput").value, slot };
+        state.bookings.push(bk);
+        recordAudit("إضافة حجز", null, { farmer: bk.farmer, rateKey: bk.rateKey, slot: bk.slot });
+        byId("farmerInput").value = ""; byId("slotInput").value = "";
+        syncStateToCloud("إضافة حجز");
+      });
 
-    document.getElementById("confirmPinBtn").addEventListener("click", () => {
-      if (document.getElementById("pinInput").value.trim() === OWNER_PIN) {
-        state.isOwner = true;
-        document.getElementById("pinModal").classList.remove("open");
-        saveState();
-        setMsg("تم تسجيل دخول المالك.");
-      } else {
-        document.getElementById("pinError").classList.remove("hidden");
-      }
-    });
+      byId("bookingsBody").addEventListener("click", (e) => {
+        if (!canManage()) return;
+        const btn = e.target.closest("button[data-b-action]");
+        if (!btn) return;
+        const i = Number(btn.dataset.index);
+        if (btn.dataset.bAction === "edit") {
+          const b = state.bookings[i]; if (!b) return;
+          editingBookingIndex = i;
+          byId("editFarmerInput").value = b.farmer; byId("editCropInput").value = b.rateKey; byId("editSlotInput").value = b.slot;
+          byId("editBookingModal").style.display = "flex";
+        } else if (btn.dataset.bAction === "delete" && confirm(`حذف حجز "${state.bookings[i]?.farmer}"؟`)) {
+          const removed = state.bookings.splice(i, 1)[0];
+          recordAudit("حذف حجز", removed, null);
+          syncStateToCloud("حذف حجز");
+        }
+      });
+      byId("cancelEditBookingBtn").addEventListener("click", () => { editingBookingIndex = null; byId("editBookingModal").style.display = "none"; });
+      byId("saveEditBookingBtn").addEventListener("click", () => {
+        if (!canManage() || editingBookingIndex === null) return;
+        const prev = state.bookings[editingBookingIndex];
+        const next = { ...prev, farmer: byId("editFarmerInput").value.trim(), rateKey: byId("editCropInput").value, slot: byId("editSlotInput").value.trim() };
+        state.bookings[editingBookingIndex] = next;
+        recordAudit("تعديل حجز", prev, next);
+        editingBookingIndex = null; byId("editBookingModal").style.display = "none"; syncStateToCloud("تعديل حجز");
+      });
 
-    document.getElementById("cancelPinBtn").addEventListener("click", () => {
-      document.getElementById("pinModal").classList.remove("open");
-    });
+      byId("addCustomerBtn").addEventListener("click", () => {
+        if (!canManage()) return;
+        const name = byId("custNameInput").value.trim();
+        if (!name) { setAdminMsg("يرجى إدخال اسم الزبون.", true); return; }
+        const dayHours = Math.max(0, Number(byId("custDayHoursInput").value) || 0);
+        const nightHours = Math.max(0, Number(byId("custNightHoursInput").value) || 0);
+        const cu = {
+          id: "cu_" + Date.now(), name,
+          phone: normalizePhone(byId("custPhoneInput").value),
+          pin: byId("custPinInput").value.trim() || generatePin(),
+          role: byId("custRoleInput").value === "supervisor" ? "supervisor" : "customer",
+          rateKey: byId("custRateKeyInput").value,
+          dayHours, nightHours,
+          status: normalizeStatus(byId("custStatusInput").value),
+          paid: Math.max(0, Number(byId("custPaidInput").value) || 0),
+          extraDiscountType: byId("custExtraDiscountType").value === "percent" ? "percent" : "amount",
+          extraDiscountVal: Math.max(0, Number(byId("custExtraDiscountVal").value) || 0),
+          discountIssuer: byId("custDiscountIssuer").value === "المالك" ? "المالك" : "المشرف",
+          discountReason: byId("custDiscountReason").value.trim(),
+          logs: [{ time: new Date().toLocaleString("ar-YE"), text: `${currentActorName()}: إنشاء الحساب — ساعات: ${dayHours} ن / ${nightHours} ل` }]
+        };
+        state.customers.push(cu);
+        recordAudit("إضافة زبون", null, { name: cu.name, role: cu.role, dayHours: cu.dayHours, nightHours: cu.nightHours, paid: cu.paid });
+        ["custNameInput", "custPhoneInput", "custPinInput", "custDayHoursInput", "custNightHoursInput", "custPaidInput", "custExtraDiscountVal", "custDiscountReason"].forEach((id) => { byId(id).value = ""; });
+        syncStateToCloud("إضافة زبون");
+      });
 
-    document.getElementById("customerPortalBtn").addEventListener("click", () => {
-      document.getElementById("customerLoginError").classList.add("hidden");
-      document.getElementById("customerLoginModal").classList.add("open");
-    });
+      byId("customersBody").addEventListener("click", (e) => {
+        if (!canManage()) return;
+        const btn = e.target.closest("button[data-c-action]");
+        if (!btn) return;
+        const i = Number(btn.dataset.index), c = state.customers[i];
+        if (!c) return;
+        if (btn.dataset.cAction === "sup") {
+          if (!isOwnerAdmin) return;
+          const beforeSnap = { name: c.name, phone: c.phone, role: c.role };
+          c.role = c.role === "supervisor" ? "customer" : "supervisor";
+          const afterSnap = { name: c.name, phone: c.phone, role: c.role };
+          c.logs = c.logs || [];
+          c.logs.unshift({ time: new Date().toLocaleString("ar-YE"), text: `المالك: ${c.role === "supervisor" ? "ترقية إلى مشرف مع بقائه كزبون" : "إلغاء صفة المشرف"}` });
+          recordAudit("ترقية/إلغاء إشراف", beforeSnap, afterSnap);
+          syncStateToCloud("تحديث دور المشرف");
+        } else if (btn.dataset.cAction === "edit") {
+          editingCustomerIndex = i;
+          byId("editCustName").value = c.name; byId("editCustPhone").value = c.phone || ""; byId("editCustPin").value = c.pin || "";
+          byId("editCustRole").value = c.role || "customer"; byId("editCustRateKey").value = c.rateKey;
+          byId("editCustDayHours").value = c.dayHours; byId("editCustNightHours").value = c.nightHours;
+          byId("editCustStatus").value = c.status; byId("editCustPaid").value = c.paid;
+          byId("editCustExtraDiscountType").value = c.extraDiscountType || "amount";
+          byId("editCustExtraDiscountVal").value = c.extraDiscountVal || 0;
+          byId("editCustDiscountIssuer").value = c.discountIssuer || "المشرف";
+          byId("editCustDiscountReason").value = c.discountReason || "";
+          byId("editCustomerModal").style.display = "flex";
+        } else if (btn.dataset.cAction === "delete" && confirm(`حذف سجل الزبون "${c.name}"؟`)) {
+          const removed = state.customers.splice(i, 1)[0];
+          recordAudit("حذف زبون", { name: removed.name, dayHours: removed.dayHours, nightHours: removed.nightHours, paid: removed.paid }, null);
+          syncStateToCloud("حذف زبون");
+        }
+      });
 
-    document.getElementById("cancelCustomerLoginBtn").addEventListener("click", () => {
-      document.getElementById("customerLoginModal").classList.remove("open");
-    });
+      byId("cancelEditCustomerBtn").addEventListener("click", () => { editingCustomerIndex = null; byId("editCustomerModal").style.display = "none"; });
+      byId("saveEditCustomerBtn").addEventListener("click", () => {
+        if (!canManage() || editingCustomerIndex === null) return;
+        const prev = state.customers[editingCustomerIndex];
+        const nextRole = isOwnerAdmin ? (byId("editCustRole").value === "supervisor" ? "supervisor" : "customer") : prev.role;
+        const beforeSnap = { name: prev.name, role: prev.role, dayHours: prev.dayHours, nightHours: prev.nightHours, status: prev.status, paid: prev.paid, extraDiscountVal: prev.extraDiscountVal };
+        const logs = [...(prev.logs || [])];
+        logs.unshift({ time: new Date().toLocaleString("ar-YE"), text: `${currentActorName()}: تعديل البيانات` });
+        const next = {
+          ...prev,
+          name: byId("editCustName").value.trim(),
+          phone: normalizePhone(byId("editCustPhone").value),
+          pin: byId("editCustPin").value.trim() || generatePin(),
+          role: nextRole,
+          rateKey: byId("editCustRateKey").value,
+          dayHours: Math.max(0, Number(byId("editCustDayHours").value) || 0),
+          nightHours: Math.max(0, Number(byId("editCustNightHours").value) || 0),
+          status: normalizeStatus(byId("editCustStatus").value),
+          paid: Math.max(0, Number(byId("editCustPaid").value) || 0),
+          extraDiscountType: byId("editCustExtraDiscountType").value === "percent" ? "percent" : "amount",
+          extraDiscountVal: Math.max(0, Number(byId("editCustExtraDiscountVal").value) || 0),
+          discountIssuer: byId("editCustDiscountIssuer").value === "المالك" ? "المالك" : "المشرف",
+          discountReason: byId("editCustDiscountReason").value.trim(),
+          logs
+        };
+        const afterSnap = { name: next.name, role: next.role, dayHours: next.dayHours, nightHours: next.nightHours, status: next.status, paid: next.paid, extraDiscountVal: next.extraDiscountVal };
+        state.customers[editingCustomerIndex] = next;
+        recordAudit("تعديل زبون", beforeSnap, afterSnap);
+        editingCustomerIndex = null; byId("editCustomerModal").style.display = "none";
+        syncStateToCloud("تعديل زبون");
+      });
 
-    document.getElementById("confirmCustomerLoginBtn").addEventListener("click", () => {
-      const phone = document.getElementById("loginPhoneInput").value.trim();
-      const pin = document.getElementById("loginCustPinInput").value.trim();
-      const cust = state.customers.find(c => c.phone === phone && c.pin === pin);
-      const sup = state.supervisors.find(s => s.phone === phone && s.pin === pin);
-      const acc = cust || sup;
-      if (!acc) {
-        document.getElementById("customerLoginError").classList.remove("hidden");
-        return;
-      }
-      document.getElementById("customerLoginModal").classList.remove("open");
-      document.getElementById("customerPortalCard").classList.remove("hidden");
-      document.getElementById("portalCustomerName").textContent = acc.name;
-      document.getElementById("portalCustomerPhone").textContent = acc.phone || "-";
-      const isSup = !!sup || acc.role === "supervisor";
-      document.getElementById("portalSupBadge").classList.toggle("hidden", !isSup);
+      byId("saveCloudBtn").addEventListener("click", () => {
+        if (!canManage()) return;
+        const cfg = { apiKey: byId("fbApiKey").value.trim(), projectId: byId("fbProjectId").value.trim(), databaseURL: byId("fbDbUrl").value.trim() };
+        localStorage.setItem(STORAGE_FB_KEY, JSON.stringify(cfg));
+        byId("cloudMsg").textContent = "تم حفظ الإعدادات وجاري تفعيل الربط...";
+        initFirebase(cfg);
+      });
+      byId("pushCloudBtn").addEventListener("click", () => {
+        if (!canManage()) return;
+        if (!db) { byId("cloudMsg").innerHTML = '<span class="err-text">فعّل الربط أولاً.</span>'; return; }
+        db.ref("almanzoomah_state").set(state)
+          .then(() => { byId("cloudMsg").textContent = "تم دفع البيانات للسحابة بنجاح."; logCloud("دفع ناجح"); })
+          .catch((err) => { byId("cloudMsg").innerHTML = `<span class="err-text">فشل الدفع: ${escapeHtml(err.message)}</span>`; });
+      });
 
-      if (cust) {
-        const calc = calcCustomer(cust);
-        document.getElementById("pHours").textContent = calc.hours;
-        document.getElementById("pDiscount").textContent = Math.round(calc.discount);
-        document.getElementById("pTotal").textContent = Math.round(calc.net);
-        document.getElementById("pPaid").textContent = Math.round(calc.paid);
-        document.getElementById("pRemaining").textContent = Math.round(calc.remaining);
-        document.getElementById("portalRecordsBody").innerHTML = `
-          <tr>
-            <td>${RATE_LABELS[cust.rateKey] || cust.rateKey}</td>
-            <td>${cust.dayHours || 0} / ${cust.nightHours || 0}</td>
-            <td>${cust.status || "credit"}</td>
-            <td>${Math.round(calc.original)}</td>
-            <td>${Math.round(calc.discount)}</td>
-            <td>${Math.round(calc.net)}</td>
-            <td>${Math.round(calc.paid)}</td>
-            <td>${Math.round(calc.remaining)}</td>
-          </tr>`;
-      } else {
-        ["pHours", "pDiscount", "pTotal", "pPaid", "pRemaining"].forEach(id => document.getElementById(id).textContent = "—");
-        document.getElementById("portalRecordsBody").innerHTML = `<tr><td colspan="8">حساب مشرف مستقل (لا توجد سجلات ري كزبون)</td></tr>`;
-      }
-    });
+      let initialCfg = { ...DEFAULT_FB };
+      try { initialCfg = { ...DEFAULT_FB, ...(JSON.parse(localStorage.getItem(STORAGE_FB_KEY) || "null") || {}) }; } catch (_) {}
+      byId("fbApiKey").value = initialCfg.apiKey || "";
+      byId("fbProjectId").value = initialCfg.projectId || "";
+      byId("fbDbUrl").value = initialCfg.databaseURL || "";
 
-    document.getElementById("logoutCustomerBtn").addEventListener("click", () => {
-      document.getElementById("customerPortalCard").classList.add("hidden");
-    });
-
-    document.getElementById("saveCloudBtn").addEventListener("click", () => {
-      state.cloud = {
-        apiKey: document.getElementById("fbApiKey").value.trim(),
-        projectId: document.getElementById("fbProjectId").value.trim(),
-        dbUrl: document.getElementById("fbDbUrl").value.trim()
-      };
-      saveState();
-      document.getElementById("cloudLog").textContent = JSON.stringify(state.cloud, null, 2);
-    });
-
-    document.getElementById("fbApiKey").value = state.cloud.apiKey || "";
-    document.getElementById("fbProjectId").value = state.cloud.projectId || "";
-    document.getElementById("fbDbUrl").value = state.cloud.dbUrl || "";
-    document.getElementById("dayDiscountPctInput").value = state.dayDiscountPct || 0;
-    render();
+      startVerseCycle();
+      render();
+      initFirebase(initialCfg);
+    })();
   </script>
 </body>
 </html>
