@@ -1,3 +1,241 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منظومة محمد ناجي الغزالي - إدارة وتنظيم توزيع المياه</title>
+  <style>
+    :root {
+      --bg: #f4f7f6; --card: #ffffff; --primary: #0f766e; --primary-dark: #115e59;
+      --text: #0f172a; --muted: #64748b; --border: #e2e8f0; --warn: #eab308; --err: #dc2626;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 78px; }
+    header { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; padding: 18px 16px; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 16px; }
+    .top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .title h1 { margin: 0; font-size: 1.35rem; }
+    .title p { margin: 6px 0 0; font-size: 0.92rem; opacity: 0.95; }
+    .corner-verse {
+      position: fixed; bottom: 12px; left: 12px; z-index: 40; max-width: min(92vw, 450px);
+      background: rgba(15, 23, 42, 0.92); color: #f8fafc; border-radius: 12px; padding: 8px 12px; font-size: 0.84rem;
+    }
+    .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .status-pill { display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.16); padding: 7px 12px; border-radius: 999px; font-size: 0.88rem; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warn); display: inline-block; }
+    .dot.ok { background: #4ade80; }
+    .dot.err { background: #f87171; }
+    button { border: 0; border-radius: 8px; padding: 8px 13px; cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+    .btn-light { background: #fff; color: var(--primary-dark); }
+    .btn-light-outline { background: rgba(255, 255, 255, 0.16); color: #fff; border: 1px solid rgba(255, 255, 255, 0.35); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-danger { background: #fee2e2; color: var(--err); }
+    .btn-sup { background: #ede9fe; color: #5b21b6; }
+    .btn-link { background: transparent; color: var(--primary-dark); padding: 4px 6px; text-decoration: underline; }
+    .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    h2 { margin: 0; font-size: 1.1rem; }
+    h3 { margin: 0 0 8px; font-size: 1rem; color: var(--primary-dark); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 840px; }
+    th, td { border: 1px solid var(--border); padding: 9px 10px; text-align: right; vertical-align: top; }
+    th { background: #f8fafc; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.86rem; color: var(--muted); margin-bottom: 4px; }
+    input, select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab.active { background: var(--primary); color: #fff; }
+    .hidden { display: none; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; font-size: 0.82rem; max-height: 200px; overflow: auto; direction: ltr; text-align: left; }
+    .msg { margin-top: 8px; font-size: 0.9rem; color: var(--primary-dark); }
+    .err-text { color: var(--err); }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; display: inline-block; }
+    .badge-credit { background: #fef9c3; color: #854d0e; }
+    .badge-exempt { background: #e0f2fe; color: #0369a1; }
+    .badge-sup { background: #ede9fe; color: #5b21b6; }
+    .customer-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .cust-chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border); background: #f8fafc; font-size: 0.88rem; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .stat { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .stat span { display: block; font-size: 0.8rem; color: var(--muted); }
+    .stat strong { font-size: 1.05rem; }
+    .box-soft { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .mono { direction: ltr; unicode-bidi: embed; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap top-bar">
+      <div class="title">
+        <h1>منظومة محمد ناجي الغزالي</h1>
+        <p>﴿ماشاءالله﴾ — إدارة وتنظيم توزيع المياه</p>
+      </div>
+      <div class="actions">
+        <span class="status-pill"><span id="connDot" class="dot"></span><span id="connText">محلي</span></span>
+        <button id="customerPortalBtn" type="button" class="btn-light-outline">دخول الزبون / المشرف</button>
+        <button id="toggleAdminBtn" type="button" class="btn-light">دخول المالك</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="customerPortalCard" class="card hidden">
+      <div class="card-head">
+        <div>
+          <h2>بوابة الزبون / المشرف: <span id="portalCustomerName">-</span> <span id="portalSupBadge" class="badge badge-sup hidden">مشرف</span></h2>
+          <div style="font-size:0.88rem;color:var(--muted);">الجوال: <span id="portalCustomerPhone" class="mono">-</span></div>
+        </div>
+        <button id="logoutCustomerBtn" type="button" class="btn-secondary">خروج</button>
+      </div>
+      <div class="summary-grid">
+        <div class="stat"><span>إجمالي الساعات</span><strong id="pHours">0</strong></div>
+        <div class="stat"><span>التخفيض</span><strong id="pDiscount">0</strong></div>
+        <div class="stat"><span>الصافي</span><strong id="pTotal">0</strong></div>
+        <div class="stat"><span>المدفوع</span><strong id="pPaid">0</strong></div>
+        <div class="stat"><span>المتبقي</span><strong id="pRemaining">0</strong></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>المشرفون (المُرقّون من الزبائن والمستقلون)</h2>
+      <div id="supervisorsList" class="customer-list"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>قائمة الزبائن وسجلاتهم</h2>
+        <div style="font-size:0.88rem;color:var(--primary-dark);font-weight:700;">
+          تخفيض النهار: <span id="dayDiscountDisplay">0</span>%
+        </div>
+      </div>
+      <div id="customerChips" class="customer-list"></div>
+      <div class="summary-grid">
+        <div class="stat"><span>إجمالي الساعات</span><strong id="sumHours">0</strong></div>
+        <div class="stat"><span>التخفيضات</span><strong id="sumDiscount">0</strong></div>
+        <div class="stat"><span>الصافي</span><strong id="sumTotal">0</strong></div>
+        <div class="stat"><span>المدفوع</span><strong id="sumPaid">0</strong></div>
+        <div class="stat"><span>المتبقي</span><strong id="sumRemaining">0</strong></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الزبون / الدور</th><th>الجوال</th><th id="pinColHeader" class="hidden">كلمة السر</th>
+              <th>الفئة</th><th>نهار / ليل</th><th>الحالة</th><th>الأصلي</th><th>التخفيض</th>
+              <th>الصافي</th><th>المدفوع</th><th>المتبقي</th><th id="customersActionsHeader" class="hidden">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="customersBody"><tr><td colspan="11">لا توجد سجلات زبائن حالياً</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="adminPanel" class="card hidden">
+      <div class="card-head"><h2>لوحة الإدارة <span class="badge badge-sup">المالك</span></h2></div>
+      <div class="tabs">
+        <button type="button" class="btn-secondary tab active" data-tab="tabCustomers">الزبائن والمشرفون</button>
+        <button type="button" class="btn-secondary tab" data-tab="tabSecurity">الأمان وكلمة السر</button>
+        <button type="button" class="btn-secondary tab" data-tab="tabCloud">الربط السحابي</button>
+      </div>
+
+      <div id="tabCustomers">
+        <div class="box-soft">
+          <h3>إضافة زبون جديد (يبدأ كزبون فقط — التحويل إلى مشرف من الجدول)</h3>
+          <div class="grid">
+            <div><label for="custNameInput">الاسم</label><input id="custNameInput" type="text" /></div>
+            <div><label for="custPhoneInput">الجوال</label><input id="custPhoneInput" type="tel" class="mono" /></div>
+            <div><label for="custPinInput">كلمة السر</label><input id="custPinInput" type="text" class="mono" /></div>
+            <div><label for="custDayHoursInput">ساعات النهار</label><input id="custDayHoursInput" type="number" min="0" step="0.5" value="0" /></div>
+            <div><label for="custNightHoursInput">ساعات الليل</label><input id="custNightHoursInput" type="number" min="0" step="0.5" value="0" /></div>
+            <div><label for="custPaidInput">المدفوع</label><input id="custPaidInput" type="number" min="0" step="50" value="0" /></div>
+          </div>
+          <div style="margin-top:10px;"><button id="addCustomerBtn" type="button" class="btn-primary">إضافة زبون</button></div>
+        </div>
+
+        <div class="box-soft">
+          <h3>إضافة مشرف مستقل مباشرة (دون أن يكون زبوناً)</h3>
+          <div class="grid">
+            <div><label for="supNameInput">الاسم</label><input id="supNameInput" type="text" /></div>
+            <div><label for="supPhoneInput">الجوال</label><input id="supPhoneInput" type="tel" class="mono" /></div>
+            <div><label for="supPinInput">كلمة السر</label><input id="supPinInput" type="text" class="mono" /></div>
+            <div><label for="supNoteInput">ملاحظة</label><input id="supNoteInput" type="text" /></div>
+          </div>
+          <div style="margin-top:10px;"><button id="addSupervisorBtn" type="button" class="btn-sup">إضافة مشرف مستقل</button></div>
+        </div>
+      </div>
+
+      <div id="tabSecurity" class="hidden">
+        <div class="box-soft">
+          <h3>تغيير رقم سر المالك وإيميل الاستعادة</h3>
+          <div class="grid">
+            <div><label for="oldOwnerPinInput">رقم السر الحالي</label><input id="oldOwnerPinInput" type="password" class="mono" /></div>
+            <div><label for="newOwnerPinInput">رقم السر الجديد</label><input id="newOwnerPinInput" type="password" class="mono" /></div>
+            <div><label for="ownerEmailInput">إيميل استعادة كلمة السر</label><input id="ownerEmailInput" type="email" class="mono" placeholder="owner@example.com" /></div>
+          </div>
+          <div style="margin-top:10px;"><button id="changeOwnerPinBtn" type="button" class="btn-primary">حفظ رقم السر الجديد</button></div>
+        </div>
+        <div class="box-soft">
+          <h3>إعداد اختياري لإرسال البريد تلقائياً (EmailJS)</h3>
+          <div class="grid">
+            <div><label for="ejsServiceId">Service ID</label><input id="ejsServiceId" type="text" class="mono" /></div>
+            <div><label for="ejsTemplateId">Template ID</label><input id="ejsTemplateId" type="text" class="mono" /></div>
+            <div><label for="ejsPublicKey">Public Key</label><input id="ejsPublicKey" type="text" class="mono" /></div>
+          </div>
+          <div style="margin-top:10px;"><button id="saveMailCfgBtn" type="button" class="btn-secondary">حفظ إعداد الإيميل</button></div>
+        </div>
+      </div>
+
+      <div id="tabCloud" class="hidden">
+        <div class="grid">
+          <div><label for="fbApiKey">API Key</label><input id="fbApiKey" type="text" class="mono" /></div>
+          <div><label for="fbProjectId">Project ID</label><input id="fbProjectId" type="text" class="mono" /></div>
+          <div><label for="fbDbUrl">Database URL</label><input id="fbDbUrl" type="text" class="mono" placeholder="https://xxx.firebaseio.com" /></div>
+          <div><label for="fbRoomPath">مسار المنظومة في القاعدة</label><input id="fbRoomPath" type="text" class="mono" value="ghazali_system" /></div>
+        </div>
+        <div class="actions" style="margin-top:12px;">
+          <button id="saveCloudBtn" type="button" class="btn-primary">حفظ وتفعيل السحابة</button>
+          <button id="pushCloudBtn" type="button" class="btn-secondary">دفع البيانات للسحابة</button>
+          <button id="pullCloudBtn" type="button" class="btn-secondary">سحب البيانات من السحابة</button>
+        </div>
+        <pre id="cloudLog"></pre>
+      </div>
+      <div id="adminMsg" class="msg"></div>
+    </section>
+  </main>
+
+  <aside class="corner-verse">﴿وَنَبِّئْهُمْ أَنَّ الْمَاءَ قِسْمَةٌ بَيْنَهُمْ﴾</aside>
+
+  <div id="pinModal" class="modal-backdrop">
+    <div class="card" style="width:100%;max-width:360px;margin:0;">
+      <h2>دخول المالك</h2>
+      <label for="pinInput">أدخل رقم السر</label>
+      <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" />
+      <div id="pinError" class="msg err-text hidden">رقم السر غير صحيح</div>
+      <div class="actions" style="margin-top:12px;">
+        <button id="confirmPinBtn" type="button" class="btn-primary">دخول</button>
+        <button id="cancelPinBtn" type="button" class="btn-secondary">إلغاء</button>
+        <button id="forgotOwnerPinBtn" type="button" class="btn-link">نسيت كلمة السر؟ إرسال جديد للإيميل</button>
+      </div>
+      <div id="resetMailStatus" class="msg"></div>
+    </div>
+  </div>
+
+  <div id="customerLoginModal" class="modal-backdrop">
+    <div class="card" style="width:100%;max-width:360px;margin:0;">
+      <h2>دخول الزبون / المشرف</h2>
+      <div style="margin-bottom:10px;"><label for="loginPhoneInput">الجوال</label><input id="loginPhoneInput" type="tel" class="mono" /></div>
+      <div style="margin-bottom:10px;"><label for="loginCustPinInput">كلمة السر</label><input id="loginCustPinInput" type="password" class="mono" /></div>
+      <div id="customerLoginError" class="msg err-text hidden">بيانات الدخول غير صحيحة</div>
+      <div class="actions" style="margin-top:12px;">
+        <button id="confirmCustomerLoginBtn" type="button" class="btn-primary">دخول</button>
+        <button id="cancelCustomerLoginBtn" type="button" class="btn-secondary">إلغاء</button>
+      </div>
+    </div>
+  </div>
   <script>
     const STORAGE_KEY = "ghazali_water_system_v5";
     const DEFAULT_OWNER_PIN = "5956";
