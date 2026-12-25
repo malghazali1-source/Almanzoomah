@@ -22,9 +22,7 @@
     }
     .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .status-pill { display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.16); padding: 7px 12px; border-radius: 999px; font-size: 0.88rem; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warn); display: inline-block; }
-    .dot.ok { background: #4ade80; }
-    .dot.err { background: #f87171; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #4ade80; display: inline-block; }
     button { border: 0; border-radius: 8px; padding: 8px 13px; cursor: pointer; font-weight: 600; font-size: 0.9rem; }
     .btn-light { background: #fff; color: var(--primary-dark); }
     .btn-light-outline { background: rgba(255, 255, 255, 0.16); color: #fff; border: 1px solid rgba(255, 255, 255, 0.35); }
@@ -48,10 +46,10 @@
     .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
     .tab.active { background: var(--primary); color: #fff; }
     .hidden { display: none; }
-    pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; font-size: 0.82rem; max-height: 200px; overflow: auto; direction: ltr; text-align: left; }
     .msg { margin-top: 8px; font-size: 0.9rem; color: var(--primary-dark); }
     .err-text { color: var(--err); }
     .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; display: inline-block; }
+    .badge-paid { background: #dcfce7; color: #166534; }
     .badge-credit { background: #fef9c3; color: #854d0e; }
     .badge-exempt { background: #e0f2fe; color: #0369a1; }
     .badge-sup { background: #ede9fe; color: #5b21b6; }
@@ -75,7 +73,7 @@
         <p>﴿ماشاءالله﴾ — إدارة وتنظيم توزيع المياه</p>
       </div>
       <div class="actions">
-        <span class="status-pill"><span id="connDot" class="dot"></span><span id="connText">محلي</span></span>
+        <span class="status-pill"><span class="dot"></span><span>جاهز محلياً</span></span>
         <button id="customerPortalBtn" type="button" class="btn-light-outline">دخول الزبون / المشرف</button>
         <button id="toggleAdminBtn" type="button" class="btn-light">دخول المالك</button>
       </div>
@@ -94,9 +92,134 @@
       <div class="summary-grid">
         <div class="stat"><span>إجمالي الساعات</span><strong id="pHours">0</strong></div>
         <div class="stat"><span>التخفيض</span><strong id="pDiscount">0</strong></div>
-        <div class="stat"><span>الص
+        <div class="stat"><span>الصافي</span><strong id="pTotal">0</strong></div>
+        <div class="stat"><span>المدفوع</span><strong id="pPaid">0</strong></div>
+        <div class="stat"><span>المتبقي</span><strong id="pRemaining">0</strong></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>المشرفون (المُرقّون من الزبائن والمستقلون)</h2>
+      <div id="supervisorsList" class="customer-list"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>قائمة الزبائن وسجلاتهم</h2>
+        <div style="font-size:0.88rem;color:var(--primary-dark);font-weight:700;">
+          تخفيض النهار: <span id="dayDiscountDisplay">0</span>%
+        </div>
+      </div>
+      <div id="customerChips" class="customer-list"></div>
+      <div class="summary-grid">
+        <div class="stat"><span>إجمالي الساعات</span><strong id="sumHours">0</strong></div>
+        <div class="stat"><span>التخفيضات</span><strong id="sumDiscount">0</strong></div>
+        <div class="stat"><span>الصافي</span><strong id="sumTotal">0</strong></div>
+        <div class="stat"><span>المدفوع</span><strong id="sumPaid">0</strong></div>
+        <div class="stat"><span>المتبقي</span><strong id="sumRemaining">0</strong></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الزبون / الدور</th><th>الجوال</th><th id="pinColHeader" class="hidden">كلمة السر</th>
+              <th>الفئة</th><th>نهار / ليل</th><th>الحالة</th><th>الأصلي</th><th>التخفيض</th>
+              <th>الصافي</th><th>المدفوع</th><th>المتبقي</th><th id="customersActionsHeader" class="hidden">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="customersBody"><tr><td colspan="11">لا توجد سجلات زبائن حالياً</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="adminPanel" class="card hidden">
+      <div class="card-head"><h2>لوحة الإدارة <span class="badge badge-sup">المالك</span></h2></div>
+      <div class="tabs">
+        <button type="button" class="btn-secondary tab active" data-tab="tabCustomers">الزبائن والمشرفون</button>
+        <button type="button" class="btn-secondary tab" data-tab="tabSecurity">الأمان وكلمة السر</button>
+      </div>
+
+      <div id="tabCustomers">
+        <div class="box-soft">
+          <h3>إضافة زبون جديد (يبدأ كزبون فقط — التحويل إلى مشرف من الجدول)</h3>
+          <div class="grid">
+            <div><label for="custNameInput">الاسم</label><input id="custNameInput" type="text" /></div>
+            <div><label for="custPhoneInput">الجوال</label><input id="custPhoneInput" type="tel" class="mono" /></div>
+            <div><label for="custPinInput">كلمة السر</label><input id="custPinInput" type="text" class="mono" /></div>
+            <div><label for="custDayHoursInput">ساعات النهار</label><input id="custDayHoursInput" type="number" min="0" step="0.5" value="0" /></div>
+            <div><label for="custNightHoursInput">ساعات الليل</label><input id="custNightHoursInput" type="number" min="0" step="0.5" value="0" /></div>
+            <div><label for="custPaidInput">المدفوع</label><input id="custPaidInput" type="number" min="0" step="50" value="0" /></div>
+          </div>
+          <div style="margin-top:10px;"><button id="addCustomerBtn" type="button" class="btn-primary">إضافة زبون</button></div>
+        </div>
+
+        <div class="box-soft">
+          <h3>إضافة مشرف مستقل مباشرة (دون أن يكون زبوناً)</h3>
+          <div class="grid">
+            <div><label for="supNameInput">الاسم</label><input id="supNameInput" type="text" /></div>
+            <div><label for="supPhoneInput">الجوال</label><input id="supPhoneInput" type="tel" class="mono" /></div>
+            <div><label for="supPinInput">كلمة السر</label><input id="supPinInput" type="text" class="mono" /></div>
+            <div><label for="supNoteInput">ملاحظة</label><input id="supNoteInput" type="text" /></div>
+          </div>
+          <div style="margin-top:10px;"><button id="addSupervisorBtn" type="button" class="btn-sup">إضافة مشرف مستقل</button></div>
+        </div>
+      </div>
+
+      <div id="tabSecurity" class="hidden">
+        <div class="box-soft">
+          <h3>تغيير رقم سر المالك وإيميل الاستعادة</h3>
+          <div class="grid">
+            <div><label for="oldOwnerPinInput">رقم السر الحالي</label><input id="oldOwnerPinInput" type="password" class="mono" /></div>
+            <div><label for="newOwnerPinInput">رقم السر الجديد</label><input id="newOwnerPinInput" type="password" class="mono" /></div>
+            <div><label for="ownerEmailInput">إيميل استعادة كلمة السر</label><input id="ownerEmailInput" type="email" class="mono" placeholder="owner@example.com" /></div>
+          </div>
+          <div style="margin-top:10px;"><button id="changeOwnerPinBtn" type="button" class="btn-primary">حفظ رقم السر الجديد</button></div>
+        </div>
+        <div class="box-soft">
+          <h3>إعداد اختياري لإرسال البريد تلقائياً (EmailJS)</h3>
+          <div class="grid">
+            <div><label for="ejsServiceId">Service ID</label><input id="ejsServiceId" type="text" class="mono" /></div>
+            <div><label for="ejsTemplateId">Template ID</label><input id="ejsTemplateId" type="text" class="mono" /></div>
+            <div><label for="ejsPublicKey">Public Key</label><input id="ejsPublicKey" type="text" class="mono" /></div>
+          </div>
+          <div style="margin-top:10px;"><button id="saveMailCfgBtn" type="button" class="btn-secondary">حفظ إعداد الإيميل</button></div>
+        </div>
+      </div>
+      <div id="adminMsg" class="msg"></div>
+    </section>
+  </main>
+
+  <aside class="corner-verse">﴿وَنَبِّئْهُمْ أَنَّ الْمَاءَ قِسْمَةٌ بَيْنَهُمْ﴾</aside>
+
+  <div id="pinModal" class="modal-backdrop">
+    <div class="card" style="width:100%;max-width:360px;margin:0;">
+      <h2>دخول المالك</h2>
+      <label for="pinInput">أدخل رقم السر</label>
+      <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="" />
+      <div id="pinError" class="msg err-text hidden">رقم السر غير صحيح</div>
+      <div class="actions" style="margin-top:12px;">
+        <button id="confirmPinBtn" type="button" class="btn-primary">دخول</button>
+        <button id="cancelPinBtn" type="button" class="btn-secondary">إلغاء</button>
+        <button id="forgotOwnerPinBtn" type="button" class="btn-link">نسيت كلمة السر؟ إرسال جديد للإيميل</button>
+      </div>
+      <div id="resetMailStatus" class="msg"></div>
+    </div>
+  </div>
+
+  <div id="customerLoginModal" class="modal-backdrop">
+    <div class="card" style="width:100%;max-width:360px;margin:0;">
+      <h2>دخول الزبون / المشرف</h2>
+      <div style="margin-bottom:10px;"><label for="loginPhoneInput">الجوال</label><input id="loginPhoneInput" type="tel" class="mono" /></div>
+      <div style="margin-bottom:10px;"><label for="loginCustPinInput">كلمة السر</label><input id="loginCustPinInput" type="password" class="mono" /></div>
+      <div id="customerLoginError" class="msg err-text hidden">بيانات الدخول غير صحيحة</div>
+      <div class="actions" style="margin-top:12px;">
+        <button id="confirmCustomerLoginBtn" type="button" class="btn-primary">دخول</button>
+        <button id="cancelCustomerLoginBtn" type="button" class="btn-secondary">إلغاء</button>
+      </div>
+    </div>
+  </div>
   <script>
-    const STORAGE_KEY = "ghazali_water_system_v5";
+    const STORAGE_KEY = "ghazali_water_system_v4";
     const DEFAULT_OWNER_PIN = "5956";
 
     const defaultState = {
@@ -104,7 +227,6 @@
       ownerPin: DEFAULT_OWNER_PIN,
       ownerEmail: "",
       mailCfg: { serviceId: "", templateId: "", publicKey: "" },
-      cloud: { apiKey: "", projectId: "", dbUrl: "", roomPath: "ghazali_system" },
       dayDiscountPct: 0,
       ratePerHour: 3000,
       customers: [],
@@ -112,104 +234,26 @@
     };
 
     let state = loadState();
-    let syncTimer = null;
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(defaultState);
-        const p = JSON.parse(raw);
+        const parsed = JSON.parse(raw);
         return {
           ...structuredClone(defaultState),
-          ...p,
-          ownerPin: p.ownerPin || DEFAULT_OWNER_PIN,
-          mailCfg: { ...defaultState.mailCfg, ...(p.mailCfg || {}) },
-          cloud: { ...defaultState.cloud, ...(p.cloud || {}) }
+          ...parsed,
+          ownerPin: parsed.ownerPin || DEFAULT_OWNER_PIN,
+          mailCfg: { ...defaultState.mailCfg, ...(parsed.mailCfg || {}) }
         };
       } catch {
         return structuredClone(defaultState);
       }
     }
 
-    function setConn(mode, label) {
-      const dot = document.getElementById("connDot");
-      dot.className = "dot " + (mode === "ok" ? "ok" : mode === "err" ? "err" : "");
-      document.getElementById("connText").textContent = label;
-    }
-
-    function getDbBaseUrl() {
-      const raw = (state.cloud.dbUrl || "").trim().replace(/\/+$/, "");
-      const path = (state.cloud.roomPath || "ghazali_system").trim().replace(/^\/+|\/+$/g, "");
-      if (!raw) return "";
-      return `${raw}/${path}`;
-    }
-
-    function cloudPayload() {
-      return {
-        ownerPin: state.ownerPin,
-        ownerEmail: state.ownerEmail,
-        dayDiscountPct: state.dayDiscountPct,
-        ratePerHour: state.ratePerHour,
-        customers: state.customers,
-        supervisors: state.supervisors,
-        updatedAt: Date.now()
-      };
-    }
-
-    async function pushToCloud(silent = true) {
-      const base = getDbBaseUrl();
-      if (!base) return;
-      try {
-        const res = await fetch(`${base}.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(cloudPayload())
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        setConn("ok", "متصل بالسحابة");
-        document.getElementById("cloudLog").textContent = "تم الدفع: " + new Date().toLocaleTimeString();
-        if (!silent) setMsg("تمت مزامنة البيانات إلى السحابة.");
-      } catch (e) {
-        setConn("err", "خطأ سحابي");
-        document.getElementById("cloudLog").textContent = String(e);
-        if (!silent) setMsg("تعذر الدفع إلى السحابة (تحقق من الرابط وقواعد Firebase).", true);
-      }
-    }
-
-    async function pullFromCloud(silent = true) {
-      const base = getDbBaseUrl();
-      if (!base) return;
-      try {
-        const res = await fetch(`${base}.json`);
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-        if (data && typeof data === "object") {
-          state.ownerPin = data.ownerPin || state.ownerPin || DEFAULT_OWNER_PIN;
-          state.ownerEmail = data.ownerEmail ?? state.ownerEmail;
-          state.dayDiscountPct = Number(data.dayDiscountPct ?? state.dayDiscountPct ?? 0);
-          state.ratePerHour = Number(data.ratePerHour ?? state.ratePerHour ?? 3000);
-          state.customers = Array.isArray(data.customers) ? data.customers : state.customers;
-          state.supervisors = Array.isArray(data.supervisors) ? data.supervisors : state.supervisors;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          render();
-        }
-        setConn("ok", "متصل بالسحابة");
-        document.getElementById("cloudLog").textContent = "تم السحب: " + new Date().toLocaleTimeString();
-        if (!silent) setMsg("تم سحب أحدث البيانات من السحابة.");
-      } catch (e) {
-        setConn("err", "خطأ سحابي");
-        document.getElementById("cloudLog").textContent = String(e);
-        if (!silent) setMsg("تعذر السحب من السحابة.", true);
-      }
-    }
-
-    function saveState(syncCloud = true) {
+    function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       render();
-      if (syncCloud && getDbBaseUrl()) {
-        clearTimeout(syncTimer);
-        syncTimer = setTimeout(() => pushToCloud(true), 400);
-      }
     }
 
     function setMsg(text, isErr = false) {
@@ -238,10 +282,6 @@
       document.getElementById("ejsServiceId").value = state.mailCfg.serviceId || "";
       document.getElementById("ejsTemplateId").value = state.mailCfg.templateId || "";
       document.getElementById("ejsPublicKey").value = state.mailCfg.publicKey || "";
-      document.getElementById("fbApiKey").value = state.cloud.apiKey || "";
-      document.getElementById("fbProjectId").value = state.cloud.projectId || "";
-      document.getElementById("fbDbUrl").value = state.cloud.dbUrl || "";
-      document.getElementById("fbRoomPath").value = state.cloud.roomPath || "ghazali_system";
 
       const supList = document.getElementById("supervisorsList");
       const promoted = state.customers.filter(c => c.role === "supervisor").map(c =>
@@ -297,20 +337,20 @@
       if (!c) return;
       c.role = "supervisor";
       c.promotedAt = new Date().toISOString();
-      saveState(true);
+      saveState();
       setMsg(`تم تحويل الزبون «${c.name}» إلى مشرف.`);
     };
 
     window.deleteCustomer = id => {
       if (!state.isOwner) return;
       state.customers = state.customers.filter(x => x.id !== id);
-      saveState(true);
+      saveState();
     };
 
     window.deleteSupervisor = id => {
       if (!state.isOwner) return;
       state.supervisors = state.supervisors.filter(x => x.id !== id);
-      saveState(true);
+      saveState();
     };
 
     document.getElementById("addCustomerBtn").addEventListener("click", () => {
@@ -327,7 +367,7 @@
         paid: Number(document.getElementById("custPaidInput").value || 0)
       });
       document.getElementById("custNameInput").value = "";
-      saveState(true);
+      saveState();
       setMsg(`تمت إضافة الزبون «${name}».`);
     });
 
@@ -342,7 +382,7 @@
         note: document.getElementById("supNoteInput").value.trim()
       });
       document.getElementById("supNameInput").value = "";
-      saveState(true);
+      saveState();
       setMsg(`تمت إضافة المشرف المستقل «${name}».`);
     });
 
@@ -356,7 +396,7 @@
       state.ownerEmail = email;
       document.getElementById("oldOwnerPinInput").value = "";
       document.getElementById("newOwnerPinInput").value = "";
-      saveState(true);
+      saveState();
       setMsg("تم تحديث رقم سر المالك وإيميل الاستعادة.");
     });
 
@@ -366,23 +406,9 @@
         templateId: document.getElementById("ejsTemplateId").value.trim(),
         publicKey: document.getElementById("ejsPublicKey").value.trim()
       };
-      saveState(false);
+      saveState();
       setMsg("تم حفظ إعدادات EmailJS.");
     });
-
-    document.getElementById("saveCloudBtn").addEventListener("click", async () => {
-      state.cloud = {
-        apiKey: document.getElementById("fbApiKey").value.trim(),
-        projectId: document.getElementById("fbProjectId").value.trim(),
-        dbUrl: document.getElementById("fbDbUrl").value.trim(),
-        roomPath: document.getElementById("fbRoomPath").value.trim() || "ghazali_system"
-      };
-      saveState(false);
-      await pullFromCloud(false);
-    });
-
-    document.getElementById("pushCloudBtn").addEventListener("click", () => pushToCloud(false));
-    document.getElementById("pullCloudBtn").addEventListener("click", () => pullFromCloud(false));
 
     document.getElementById("forgotOwnerPinBtn").addEventListener("click", async () => {
       const statusEl = document.getElementById("resetMailStatus");
@@ -394,7 +420,7 @@
       }
       const newPin = String(Math.floor(1000 + Math.random() * 9000));
       state.ownerPin = newPin;
-      saveState(true);
+      saveState();
 
       const { serviceId, templateId, publicKey } = state.mailCfg;
       if (serviceId && templateId && publicKey) {
@@ -403,16 +429,18 @@
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              service_id: serviceId, template_id: templateId, user_id: publicKey,
+              service_id: serviceId,
+              template_id: templateId,
+              user_id: publicKey,
               template_params: { to_email: email, new_pin: newPin }
             })
           });
           if (!res.ok) throw new Error("فشل الإرسال");
-          statusEl.textContent = `تم إرسال رقم السر الجديد إلى ${email}.`;
+          statusEl.textContent = `تم توليد رقم سر جديد وإرساله إلى ${email}.`;
           statusEl.className = "msg";
           return;
         } catch {
-          statusEl.textContent = `تم تحديث الرمز محلياً لكن تعذر الإرسال عبر EmailJS.`;
+          statusEl.textContent = `تم تعيين الرمز الجديد ${newPin} محلياً لكن تعذر الإرسال عبر EmailJS.`;
           statusEl.className = "msg err-text";
           return;
         }
@@ -421,7 +449,7 @@
       const subject = encodeURIComponent("رقم سر جديد - منظومة محمد ناجي الغزالي");
       const body = encodeURIComponent(`رقم سر المالك الجديد هو: ${newPin}`);
       window.location.href = `mailto:${encodeURIComponent(email)}?subject=${subject}&body=${body}`;
-      statusEl.textContent = `تم تحديث الرمز وفتح البريد إلى ${email}.`;
+      statusEl.textContent = `تم تعيين الرمز الجديد محلياً وفتح البريد إلى ${email} (أضف مفاتيح EmailJS للإرسال التلقائي دون فتح البريد).`;
       statusEl.className = "msg";
     });
 
@@ -430,12 +458,12 @@
         document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         const t = btn.dataset.tab;
-        ["tabCustomers", "tabSecurity", "tabCloud"].forEach(id => document.getElementById(id).classList.toggle("hidden", id !== t));
+        ["tabCustomers", "tabSecurity"].forEach(id => document.getElementById(id).classList.toggle("hidden", id !== t));
       });
     });
 
     document.getElementById("toggleAdminBtn").addEventListener("click", () => {
-      if (state.isOwner) { state.isOwner = false; saveState(false); return; }
+      if (state.isOwner) { state.isOwner = false; saveState(); return; }
       document.getElementById("pinError").classList.add("hidden");
       document.getElementById("resetMailStatus").textContent = "";
       document.getElementById("pinInput").value = "";
@@ -446,7 +474,7 @@
       if (document.getElementById("pinInput").value.trim() === state.ownerPin) {
         state.isOwner = true;
         document.getElementById("pinModal").classList.remove("open");
-        saveState(false);
+        saveState();
         setMsg("تم تسجيل دخول المالك.");
       } else {
         document.getElementById("pinError").classList.remove("hidden");
@@ -484,10 +512,7 @@
     });
 
     document.getElementById("logoutCustomerBtn").addEventListener("click", () => document.getElementById("customerPortalCard").classList.add("hidden"));
-
     render();
-    if (getDbBaseUrl()) pullFromCloud(true);
-    else setConn("warn", "محلي");
   </script>
 </body>
 </html>
