@@ -18,16 +18,39 @@
       --err: #dc2626;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 68px; }
     header {
       background: linear-gradient(135deg, var(--primary), var(--primary-dark));
       color: #fff;
       padding: 18px 16px;
     }
-    .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 16px; }
     .top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
     .title h1 { margin: 0; font-size: 1.35rem; }
-    .title p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.9; }
+    .title p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.92; }
+    .verse-swap {
+      display: inline-block;
+      transition: opacity 0.35s ease;
+      font-weight: 700;
+    }
+    .verse-swap.fading { opacity: 0; }
+    .corner-verse {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      z-index: 40;
+      max-width: min(92vw, 440px);
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+      backdrop-filter: blur(6px);
+      text-align: center;
+    }
     .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .status-pill {
       display: inline-flex; align-items: center; gap: 8px;
@@ -52,9 +75,10 @@
     }
     .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
     h2 { margin: 0; font-size: 1.1rem; }
+    h3 { margin: 0 0 8px; font-size: 1rem; color: var(--primary-dark); }
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 660px; }
-    th, td { border: 1px solid var(--border); padding: 9px 10px; text-align: right; }
+    table { width: 100%; border-collapse: collapse; min-width: 780px; }
+    th, td { border: 1px solid var(--border); padding: 9px 10px; text-align: right; vertical-align: top; }
     th { background: #f8fafc; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
     label { display: block; font-size: 0.86rem; color: var(--muted); margin-bottom: 4px; }
@@ -73,10 +97,16 @@
     .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; display: inline-block; }
     .badge-paid { background: #dcfce7; color: #166534; }
     .badge-credit { background: #fef9c3; color: #854d0e; }
-    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .badge-exempt { background: #e0f2fe; color: #0369a1; }
+    .ticket {
+      margin-top: 4px; padding: 5px 8px; border-radius: 8px;
+      background: #f1f5f9; border-right: 3px solid var(--primary); font-size: 0.78rem; color: #334155;
+    }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-bottom: 12px; }
     .stat { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
     .stat span { display: block; font-size: 0.8rem; color: var(--muted); }
     .stat strong { font-size: 1.05rem; }
+    .box-soft { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(15,23,42,0.55);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
@@ -89,7 +119,10 @@
     <div class="wrap top-bar">
       <div class="title">
         <h1>منظومة محمد ناجي الغزالي</h1>
-        <p>ماشاءالله — إدارة وتنظيم توزيع المياه</p>
+        <p>
+          <span id="headerVerse" class="verse-swap">﴿ماشاءالله﴾</span>
+          — إدارة وتنظيم توزيع المياه
+        </p>
       </div>
       <div class="actions">
         <span class="status-pill">
@@ -114,18 +147,21 @@
       </div>
       <div class="summary-grid">
         <div class="stat"><span>إجمالي الساعات</span><strong id="pHours">0</strong></div>
-        <div class="stat"><span>إجمالي المبالغ</span><strong id="pTotal">0</strong></div>
+        <div class="stat"><span>إجمالي التخفيضات</span><strong id="pDiscount">0</strong></div>
+        <div class="stat"><span>الصافي المطلوب</span><strong id="pTotal">0</strong></div>
         <div class="stat"><span>المدفوع</span><strong id="pPaid">0</strong></div>
-        <div class="stat"><span>المتبقي (أجل)</span><strong id="pRemaining">0</strong></div>
+        <div class="stat"><span>المتبقي</span><strong id="pRemaining">0</strong></div>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>الفئة / المصدر</th>
-              <th>الساعات</th>
+              <th>نهار / ليل</th>
               <th>الحالة</th>
-              <th>الإجمالي</th>
+              <th>السعر الأصلي</th>
+              <th>التخفيض / التذكرة</th>
+              <th>الصافي</th>
               <th>المدفوع</th>
               <th>المتبقي</th>
             </tr>
@@ -179,12 +215,18 @@
     </section>
 
     <section class="card">
-      <h2>سجل الزبائن وساعات الري والحسابات</h2>
+      <div class="card-head">
+        <h2>سجل الزبائن وساعات الري والحسابات</h2>
+        <div style="font-size:0.88rem;color:var(--primary-dark);font-weight:700;">
+          تخفيض ساعات النهار العام: <span id="dayDiscountDisplay">0</span>%
+        </div>
+      </div>
       <div class="summary-grid">
-        <div class="stat"><span>إجمالي ساعات الري</span><strong id="sumHours">0</strong></div>
-        <div class="stat"><span>إجمالي المبالغ</span><strong id="sumTotal">0</strong></div>
+        <div class="stat"><span>إجمالي الساعات</span><strong id="sumHours">0</strong></div>
+        <div class="stat"><span>إجمالي التخفيضات</span><strong id="sumDiscount">0</strong></div>
+        <div class="stat"><span>إجمالي الصافي</span><strong id="sumTotal">0</strong></div>
         <div class="stat"><span>إجمالي المدفوع</span><strong id="sumPaid">0</strong></div>
-        <div class="stat"><span>إجمالي المتبقي (أجل)</span><strong id="sumRemaining">0</strong></div>
+        <div class="stat"><span>إجمالي المتبقي</span><strong id="sumRemaining">0</strong></div>
       </div>
       <div class="table-wrap">
         <table>
@@ -194,16 +236,18 @@
               <th>الجوال</th>
               <th id="pinColHeader" class="hidden">كلمة السر</th>
               <th>الفئة / المصدر</th>
-              <th>الساعات</th>
+              <th>نهار / ليل</th>
               <th>الحالة</th>
-              <th>الإجمالي</th>
+              <th>السعر الأصلي</th>
+              <th>التخفيض / التذكرة</th>
+              <th>الصافي</th>
               <th>المدفوع</th>
               <th>المتبقي</th>
               <th id="customersActionsHeader" class="hidden">إجراءات</th>
             </tr>
           </thead>
           <tbody id="customersBody">
-            <tr><td colspan="8">لا توجد سجلات زبائن حالياً</td></tr>
+            <tr><td colspan="10">لا توجد سجلات زبائن حالياً</td></tr>
           </tbody>
         </table>
       </div>
@@ -277,6 +321,19 @@
       </div>
 
       <div id="tabCustomers" class="hidden">
+        <div class="box-soft">
+          <h3>إعداد عام لكل الزبائن: نسبة تخفيض ساعات النهار فقط</h3>
+          <div class="grid" style="align-items:end;">
+            <div>
+              <label for="dayDiscountPctInput">نسبة التخفيض من ساعات النهار (%)</label>
+              <input id="dayDiscountPctInput" type="number" min="0" max="100" step="1" placeholder="0" />
+            </div>
+            <div>
+              <button id="saveDayDiscountBtn" type="button" class="btn-primary">حفظ ومزامنة نسبة النهار</button>
+            </div>
+          </div>
+        </div>
+
         <div class="grid">
           <div>
             <label for="custNameInput">اسم الزبون</label>
@@ -305,14 +362,19 @@
             </select>
           </div>
           <div>
-            <label for="custHoursInput">ساعات الري</label>
-            <input id="custHoursInput" type="number" min="0" step="0.5" placeholder="مثال: 2" />
+            <label for="custDayHoursInput">ساعات النهار (يشملها التخفيض العام)</label>
+            <input id="custDayHoursInput" type="number" min="0" step="0.5" placeholder="0" />
           </div>
           <div>
-            <label for="custStatusInput">حالة السداد</label>
+            <label for="custNightHoursInput">ساعات الليل</label>
+            <input id="custNightHoursInput" type="number" min="0" step="0.5" placeholder="0" />
+          </div>
+          <div>
+            <label for="custStatusInput">طريقة التسديد / الحالة</label>
             <select id="custStatusInput">
               <option value="credit">أجل</option>
               <option value="paid">مسدد</option>
+              <option value="exempt">معفي</option>
             </select>
           </div>
           <div>
@@ -320,8 +382,26 @@
             <input id="custPaidInput" type="number" min="0" step="50" placeholder="0" />
           </div>
           <div>
-            <label for="custTotalInput">الإجمالي (تلقائي أو تعديل يدوي)</label>
-            <input id="custTotalInput" type="number" min="0" step="50" placeholder="تلقائي" />
+            <label for="custExtraDiscountType">نوع التخفيض الإضافي</label>
+            <select id="custExtraDiscountType">
+              <option value="amount">مبلغ ثابت</option>
+              <option value="percent">نسبة مئوية (%)</option>
+            </select>
+          </div>
+          <div>
+            <label for="custExtraDiscountVal">قيمة التخفيض الإضافي</label>
+            <input id="custExtraDiscountVal" type="number" min="0" step="50" placeholder="0" />
+          </div>
+          <div>
+            <label for="custDiscountIssuer">تذكرة التخفيض (معتمد بواسطة)</label>
+            <select id="custDiscountIssuer">
+              <option value="المشرف">تذكرة المشرف</option>
+              <option value="المالك">تذكرة المالك</option>
+            </select>
+          </div>
+          <div>
+            <label for="custDiscountReason">سبب التخفيض</label>
+            <input id="custDiscountReason" type="text" placeholder="مثال: مراعاة / عطل / دعم" />
           </div>
         </div>
         <div style="margin-top: 10px;">
@@ -355,6 +435,10 @@
       <div id="adminMsg" class="msg"></div>
     </section>
   </main>
+
+  <aside class="corner-verse" aria-label="آية قرآنية">
+    ﴿وَنَبِّئْهُمْ أَنَّ الْمَاءَ قِسْمَةٌ بَيْنَهُمْ ۖ كُلُّ شِرْبٍ مُحْتَضَرٌ﴾
+  </aside>
 
   <!-- دخول الإدارة -->
   <div id="pinModal" class="modal-backdrop">
@@ -422,7 +506,7 @@
 
   <!-- تعديل زبون -->
   <div id="editCustomerModal" class="modal-backdrop">
-    <div class="card" style="width:100%;max-width:500px;margin:0;">
+    <div class="card" style="width:100%;max-width:560px;margin:0;">
       <h2>تعديل سجل الزبون والري</h2>
       <div class="grid">
         <div>
@@ -449,23 +533,46 @@
           </select>
         </div>
         <div>
-          <label for="editCustHours">ساعات الري</label>
-          <input id="editCustHours" type="number" min="0" step="0.5" />
+          <label for="editCustDayHours">ساعات النهار</label>
+          <input id="editCustDayHours" type="number" min="0" step="0.5" />
         </div>
         <div>
-          <label for="editCustStatus">حالة السداد</label>
+          <label for="editCustNightHours">ساعات الليل</label>
+          <input id="editCustNightHours" type="number" min="0" step="0.5" />
+        </div>
+        <div>
+          <label for="editCustStatus">طريقة التسديد / الحالة</label>
           <select id="editCustStatus">
             <option value="credit">أجل</option>
             <option value="paid">مسدد</option>
+            <option value="exempt">معفي</option>
           </select>
-        </div>
-        <div>
-          <label for="editCustTotal">الإجمالي</label>
-          <input id="editCustTotal" type="number" min="0" step="50" />
         </div>
         <div>
           <label for="editCustPaid">المقدم / المدفوع</label>
           <input id="editCustPaid" type="number" min="0" step="50" />
+        </div>
+        <div>
+          <label for="editCustExtraDiscountType">نوع التخفيض الإضافي</label>
+          <select id="editCustExtraDiscountType">
+            <option value="amount">مبلغ ثابت</option>
+            <option value="percent">نسبة مئوية (%)</option>
+          </select>
+        </div>
+        <div>
+          <label for="editCustExtraDiscountVal">قيمة التخفيض الإضافي</label>
+          <input id="editCustExtraDiscountVal" type="number" min="0" step="50" />
+        </div>
+        <div>
+          <label for="editCustDiscountIssuer">تذكرة التخفيض (معتمد بواسطة)</label>
+          <select id="editCustDiscountIssuer">
+            <option value="المشرف">تذكرة المشرف</option>
+            <option value="المالك">تذكرة المالك</option>
+          </select>
+        </div>
+        <div>
+          <label for="editCustDiscountReason">سبب التخفيض</label>
+          <input id="editCustDiscountReason" type="text" />
         </div>
       </div>
       <div class="actions" style="margin-top:12px;">
@@ -481,9 +588,14 @@
 
   <script>
     const ADMIN_PASS = "5956";
-    const STORAGE_STATE_KEY = "almanzoomah_state_v4";
+    const STORAGE_STATE_KEY = "almanzoomah_state_v7";
     const STORAGE_FB_KEY = "almanzoomah_fb_cfg";
     const APP_URL = "https://malghazali1-source.github.io/Almanzoomah/";
+
+    const HEADER_PHRASES = [
+      "﴿ماشاءالله﴾",
+      "﴿وَنَبِّئْهُمْ أَنَّ الْمَاءَ قِسْمَةٌ بَيْنَهُمْ ۖ كُلُّ شِرْبٍ مُحْتَضَرٌ﴾"
+    ];
 
     const DEFAULT_FB = {
       apiKey: "AIzaSyBme7Q3xt1JX3veTHG9aZEa-4bfcSq2qd8",
@@ -520,12 +632,32 @@
     let db = null;
     let stateRef = null;
 
-    function normalizePhone(p) {
-      return String(p || "").replace(/\D+/g, "");
+    function startVerseCycle() {
+      const el = document.getElementById("headerVerse");
+      if (!el) return;
+      let idx = 0;
+      el.textContent = HEADER_PHRASES[0];
+      setInterval(() => {
+        el.classList.add("fading");
+        setTimeout(() => {
+          idx = (idx + 1) % HEADER_PHRASES.length;
+          el.textContent = HEADER_PHRASES[idx];
+          el.classList.remove("fading");
+        }, 350);
+      }, 6000);
     }
 
-    function generatePin() {
-      return String(Math.floor(1000 + Math.random() * 9000));
+    function normalizePhone(p) { return String(p || "").replace(/\D+/g, ""); }
+    function generatePin() { return String(Math.floor(1000 + Math.random() * 9000)); }
+    function normalizeStatus(status) {
+      if (status === "paid") return "paid";
+      if (status === "exempt") return "exempt";
+      return "credit";
+    }
+    function getStatusBadge(status) {
+      if (status === "paid") return '<span class="badge badge-paid">مسدد</span>';
+      if (status === "exempt") return '<span class="badge badge-exempt">معفي</span>';
+      return '<span class="badge badge-credit">أجل</span>';
     }
 
     function normalizePrices(rawPrices) {
@@ -552,23 +684,22 @@
     function normalizeCustomers(raw) {
       if (!Array.isArray(raw)) return [];
       return raw.filter(Boolean).map((c, i) => {
-        const rateKey = RATE_LABELS[c.rateKey] ? c.rateKey : "qat_valley_solar";
-        const hours = Math.max(0, Number(c.hours) || 0);
-        const total = c.total !== undefined && c.total !== null && !Number.isNaN(Number(c.total))
-          ? Math.max(0, Number(c.total))
-          : hours * (state?.prices?.[rateKey] ?? DEFAULT_PRICES[rateKey]);
-        const status = c.status === "paid" ? "paid" : "credit";
-        const paid = status === "paid" ? total : Math.max(0, Number(c.paid) || 0);
+        const dayHours = Math.max(0, Number(c.dayHours ?? c.hours) || 0);
+        const nightHours = Math.max(0, Number(c.nightHours) || 0);
         return {
           id: c.id || ("cu_" + i + "_" + Date.now()),
           name: String(c.name || ""),
           phone: normalizePhone(c.phone || ""),
           pin: String(c.pin || generatePin()),
-          rateKey,
-          hours,
-          status,
-          total,
-          paid
+          rateKey: RATE_LABELS[c.rateKey] ? c.rateKey : "qat_valley_solar",
+          dayHours,
+          nightHours,
+          status: normalizeStatus(c.status),
+          paid: Math.max(0, Number(c.paid) || 0),
+          extraDiscountType: c.extraDiscountType === "percent" ? "percent" : "amount",
+          extraDiscountVal: Math.max(0, Number(c.extraDiscountVal) || 0),
+          discountIssuer: c.discountIssuer === "المالك" ? "المالك" : "المشرف",
+          discountReason: String(c.discountReason || "")
         };
       });
     }
@@ -576,112 +707,138 @@
     function loadState() {
       try {
         const raw = JSON.parse(localStorage.getItem(STORAGE_STATE_KEY) || "null");
-        if (!raw) return { prices: { ...DEFAULT_PRICES }, bookings: [], customers: [] };
+        if (!raw) return { prices: { ...DEFAULT_PRICES }, dayDiscountPct: 0, bookings: [], customers: [] };
         return {
           prices: normalizePrices(raw.prices),
+          dayDiscountPct: Math.min(100, Math.max(0, Number(raw.dayDiscountPct) || 0)),
           bookings: normalizeBookings(raw.bookings),
           customers: normalizeCustomers(raw.customers)
         };
       } catch (_) {
-        return { prices: { ...DEFAULT_PRICES }, bookings: [], customers: [] };
+        return { prices: { ...DEFAULT_PRICES }, dayDiscountPct: 0, bookings: [], customers: [] };
       }
     }
 
-    function saveStateLocal() {
-      localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state));
+    function computeCustomerCalc(c) {
+      const rate = Number(state.prices[c.rateKey]) || 0;
+      const dayHours = Number(c.dayHours) || 0;
+      const nightHours = Number(c.nightHours) || 0;
+      const totalHours = dayHours + nightHours;
+
+      const dayOriginal = dayHours * rate;
+      const nightOriginal = nightHours * rate;
+      const originalTotal = dayOriginal + nightOriginal;
+
+      const dayDiscount = dayOriginal * (Math.min(100, Math.max(0, Number(state.dayDiscountPct) || 0)) / 100);
+      const afterDayDiscount = Math.max(0, originalTotal - dayDiscount);
+
+      const extraVal = Math.max(0, Number(c.extraDiscountVal) || 0);
+      const extraDiscount = c.extraDiscountType === "percent"
+        ? Math.min(afterDayDiscount, afterDayDiscount * (Math.min(100, extraVal) / 100))
+        : Math.min(afterDayDiscount, extraVal);
+
+      const totalDiscount = dayDiscount + extraDiscount;
+      const netTotal = Math.max(0, originalTotal - totalDiscount);
+
+      const isExempt = c.status === "exempt";
+      const paid = isExempt ? 0 : (c.status === "paid" ? netTotal : Math.max(0, Number(c.paid) || 0));
+      const remaining = isExempt ? 0 : Math.max(0, netTotal - paid);
+
+      return { totalHours, originalTotal, dayDiscount, extraDiscount, totalDiscount, netTotal, paid, remaining, isExempt };
     }
 
+    function saveStateLocal() { localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state)); }
     function setAdminMsg(text, isErr = false) {
       const el = document.getElementById("adminMsg");
       if (!el) return;
       el.className = "msg" + (isErr ? " err-text" : "");
       el.textContent = text;
     }
-
     function logCloud(msg) {
       const el = document.getElementById("cloudLog");
       if (!el) return;
-      const time = new Date().toLocaleTimeString();
-      el.textContent = `[${time}] ${msg}\n` + el.textContent;
+      el.textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n` + el.textContent;
     }
-
     function setStatus(mode, text) {
       const dot = document.getElementById("connDot");
       const label = document.getElementById("connText");
       dot.className = "dot " + (mode === "ok" ? "ok" : mode === "err" ? "err" : "");
       label.textContent = text;
     }
-
     function loadFbConfig() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_FB_KEY) || "null");
-        return { ...DEFAULT_FB, ...(saved || {}) };
-      } catch (_) {
-        return { ...DEFAULT_FB };
-      }
+      try { return { ...DEFAULT_FB, ...(JSON.parse(localStorage.getItem(STORAGE_FB_KEY) || "null") || {}) }; }
+      catch (_) { return { ...DEFAULT_FB }; }
     }
-
     function fillFbInputs(cfg) {
       document.getElementById("fbApiKey").value = cfg.apiKey || "";
       document.getElementById("fbProjectId").value = cfg.projectId || "";
       document.getElementById("fbDbUrl").value = cfg.databaseURL || "";
     }
-
     function escapeHtml(str) {
-      return String(str || "").replace(/[&<>"']/g, m => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
+      return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
-
     function buildSmsLink(customer) {
       const body = `مرحباً ${customer.name}، كلمة سر دخولك في منظومة محمد ناجي الغزالي هي: ${customer.pin} — الرابط: ${APP_URL}`;
       const phone = customer.phone ? encodeURIComponent(customer.phone) : "";
       return `sms:${phone}?body=${encodeURIComponent(body)}`;
     }
 
+    function renderDiscountTicket(c, calc) {
+      const parts = [];
+      if (calc.dayDiscount > 0) parts.push(`نهار ${state.dayDiscountPct}%: ${Math.round(calc.dayDiscount)}`);
+      if (calc.extraDiscount > 0) {
+        const extraLabel = c.extraDiscountType === "percent" ? `${c.extraDiscountVal}%` : Math.round(calc.extraDiscount);
+        parts.push(`تذكرة ${escapeHtml(c.discountIssuer)}: ${extraLabel}`);
+      }
+      const reasonText = c.discountReason ? ` — السبب: ${escapeHtml(c.discountReason)}` : "";
+      const summary = `إجمالي التخفيض: ${Math.round(calc.totalDiscount)}`;
+      if (!parts.length && !c.discountReason) return `<span>0</span>`;
+      return `<div><strong>${Math.round(calc.totalDiscount)}</strong></div><div class="ticket">${parts.join(" | ") || summary}${reasonText}</div>`;
+    }
+
     function renderCustomerPortal() {
       const card = document.getElementById("customerPortalCard");
-      if (!loggedCustomerPhone) {
-        card.classList.add("hidden");
-        return;
-      }
+      if (!loggedCustomerPhone) { card.classList.add("hidden"); return; }
       const matches = state.customers.filter(c => normalizePhone(c.phone) === loggedCustomerPhone);
-      if (!matches.length) {
-        loggedCustomerPhone = null;
-        card.classList.add("hidden");
-        return;
-      }
+      if (!matches.length) { loggedCustomerPhone = null; card.classList.add("hidden"); return; }
       card.classList.remove("hidden");
       document.getElementById("portalCustomerName").textContent = matches[0].name;
       document.getElementById("portalCustomerPhone").textContent = matches[0].phone || "-";
 
-      let h = 0, t = 0, p = 0, r = 0;
+      let h = 0, d = 0, t = 0, p = 0, r = 0;
       document.getElementById("portalRecordsBody").innerHTML = matches.map(c => {
-        const rem = Math.max(0, Number(c.total) - Number(c.paid));
-        h += Number(c.hours) || 0;
-        t += Number(c.total) || 0;
-        p += Number(c.paid) || 0;
-        r += rem;
-        const badge = c.status === "paid"
-          ? '<span class="badge badge-paid">مسدد</span>'
-          : '<span class="badge badge-credit">أجل</span>';
+        const calc = computeCustomerCalc(c);
+        h += calc.totalHours;
+        if (!calc.isExempt) {
+          d += calc.totalDiscount;
+          t += calc.netTotal;
+          p += calc.paid;
+          r += calc.remaining;
+        }
         return `<tr>
           <td>${escapeHtml(RATE_LABELS[c.rateKey] || c.rateKey)}</td>
-          <td>${c.hours}</td>
-          <td>${badge}</td>
-          <td>${c.total}</td>
-          <td>${c.paid}</td>
-          <td>${rem}</td>
+          <td>${c.dayHours} ن / ${c.nightHours} ل</td>
+          <td>${getStatusBadge(c.status)}</td>
+          <td>${Math.round(calc.originalTotal)}</td>
+          <td>${renderDiscountTicket(c, calc)}</td>
+          <td>${Math.round(calc.netTotal)}</td>
+          <td>${Math.round(calc.paid)}</td>
+          <td>${calc.isExempt ? "0 (معفي)" : Math.round(calc.remaining)}</td>
         </tr>`;
       }).join("");
 
       document.getElementById("pHours").textContent = h;
-      document.getElementById("pTotal").textContent = t;
-      document.getElementById("pPaid").textContent = p;
-      document.getElementById("pRemaining").textContent = r;
+      document.getElementById("pDiscount").textContent = Math.round(d);
+      document.getElementById("pTotal").textContent = Math.round(t);
+      document.getElementById("pPaid").textContent = Math.round(p);
+      document.getElementById("pRemaining").textContent = Math.round(r);
     }
 
     function render() {
+      document.getElementById("dayDiscountDisplay").textContent = state.dayDiscountPct;
+      const dayPctInp = document.getElementById("dayDiscountPctInput");
+      if (dayPctInp && document.activeElement !== dayPctInp) dayPctInp.value = state.dayDiscountPct;
+
       for (const k of PRICE_KEYS) {
         const cell = document.getElementById("p_" + k);
         const inp = document.getElementById("in_" + k);
@@ -713,23 +870,22 @@
 
       document.getElementById("pinColHeader").classList.toggle("hidden", !isAdmin);
       document.getElementById("customersActionsHeader").classList.toggle("hidden", !isAdmin);
-      const cColSpan = isAdmin ? 10 : 8;
+      const cColSpan = isAdmin ? 12 : 10;
       const cBody = document.getElementById("customersBody");
-      let sumHours = 0, sumTotal = 0, sumPaid = 0, sumRemaining = 0;
+      let sumHours = 0, sumDiscount = 0, sumTotal = 0, sumPaid = 0, sumRemaining = 0;
 
       if (!state.customers.length) {
         cBody.innerHTML = `<tr><td colspan="${cColSpan}">لا توجد سجلات زبائن حالياً</td></tr>`;
       } else {
         cBody.innerHTML = state.customers.map((c, idx) => {
-          const remaining = Math.max(0, Number(c.total) - Number(c.paid));
-          sumHours += Number(c.hours) || 0;
-          sumTotal += Number(c.total) || 0;
-          sumPaid += Number(c.paid) || 0;
-          sumRemaining += remaining;
-
-          const badge = c.status === "paid"
-            ? '<span class="badge badge-paid">مسدد</span>'
-            : '<span class="badge badge-credit">أجل</span>';
+          const calc = computeCustomerCalc(c);
+          sumHours += calc.totalHours;
+          if (!calc.isExempt) {
+            sumDiscount += calc.totalDiscount;
+            sumTotal += calc.netTotal;
+            sumPaid += calc.paid;
+            sumRemaining += calc.remaining;
+          }
 
           const pinTd = isAdmin ? `<td class="mono">${escapeHtml(c.pin)}</td>` : "";
           const actionsTd = isAdmin
@@ -745,20 +901,23 @@
             <td class="mono">${escapeHtml(c.phone || "-")}</td>
             ${pinTd}
             <td>${escapeHtml(RATE_LABELS[c.rateKey] || c.rateKey)}</td>
-            <td>${c.hours}</td>
-            <td>${badge}</td>
-            <td>${c.total}</td>
-            <td>${c.paid}</td>
-            <td>${remaining}</td>
+            <td>${c.dayHours} ن / ${c.nightHours} ل</td>
+            <td>${getStatusBadge(c.status)}</td>
+            <td>${Math.round(calc.originalTotal)}</td>
+            <td>${renderDiscountTicket(c, calc)}</td>
+            <td>${Math.round(calc.netTotal)}</td>
+            <td>${Math.round(calc.paid)}</td>
+            <td>${calc.isExempt ? "0 (معفي)" : Math.round(calc.remaining)}</td>
             ${actionsTd}
           </tr>`;
         }).join("");
       }
 
       document.getElementById("sumHours").textContent = sumHours;
-      document.getElementById("sumTotal").textContent = sumTotal;
-      document.getElementById("sumPaid").textContent = sumPaid;
-      document.getElementById("sumRemaining").textContent = sumRemaining;
+      document.getElementById("sumDiscount").textContent = Math.round(sumDiscount);
+      document.getElementById("sumTotal").textContent = Math.round(sumTotal);
+      document.getElementById("sumPaid").textContent = Math.round(sumPaid);
+      document.getElementById("sumRemaining").textContent = Math.round(sumRemaining);
 
       document.getElementById("adminPanel").classList.toggle("hidden", !isAdmin);
       renderCustomerPortal();
@@ -767,37 +926,25 @@
     function syncStateToCloud(actionLabel) {
       saveStateLocal();
       render();
-      if (!db) {
-        setAdminMsg("تم الحفظ محلياً (السحابة غير متصلة حالياً).", true);
-        return;
-      }
+      if (!db) { setAdminMsg("تم الحفظ محلياً (السحابة غير متصلة حالياً).", true); return; }
       db.ref("almanzoomah_state").set(state)
-        .then(() => {
-          setAdminMsg(`تمت مزامنة (${actionLabel}) مع السحابة.`);
-          logCloud(`مزامنة ناجحة (${actionLabel})`);
-        })
-        .catch((err) => {
-          setAdminMsg(`فشلت المزامنة: ${err.message}`, true);
-          logCloud(`فشل مزامنة (${actionLabel}): ${err.message}`);
-        });
+        .then(() => { setAdminMsg(`تمت مزامنة (${actionLabel}) مع السحابة.`); logCloud(`مزامنة ناجحة (${actionLabel})`); })
+        .catch((err) => { setAdminMsg(`فشلت المزامنة: ${err.message}`, true); logCloud(`فشل مزامنة (${actionLabel}): ${err.message}`); });
     }
 
     function openPinModal() {
-      const modal = document.getElementById("pinModal");
       document.getElementById("pinInput").value = "";
       document.getElementById("pinError").classList.add("hidden");
-      modal.style.display = "flex";
+      document.getElementById("pinModal").style.display = "flex";
       document.getElementById("pinInput").focus();
     }
     function closePinModal() { document.getElementById("pinModal").style.display = "none"; }
 
     function openCustomerLoginModal() {
-      const modal = document.getElementById("customerLoginModal");
       document.getElementById("loginPhoneInput").value = "";
       document.getElementById("loginCustPinInput").value = "";
       document.getElementById("customerLoginError").classList.add("hidden");
-      modal.style.display = "flex";
-      document.getElementById("loginPhoneInput").focus();
+      document.getElementById("customerLoginModal").style.display = "flex";
     }
     function closeCustomerLoginModal() { document.getElementById("customerLoginModal").style.display = "none"; }
 
@@ -820,47 +967,37 @@
       document.getElementById("editCustPhone").value = c.phone || "";
       document.getElementById("editCustPin").value = c.pin || "";
       document.getElementById("editCustRateKey").value = c.rateKey;
-      document.getElementById("editCustHours").value = c.hours;
+      document.getElementById("editCustDayHours").value = c.dayHours;
+      document.getElementById("editCustNightHours").value = c.nightHours;
       document.getElementById("editCustStatus").value = c.status;
-      document.getElementById("editCustTotal").value = c.total;
       document.getElementById("editCustPaid").value = c.paid;
+      document.getElementById("editCustExtraDiscountType").value = c.extraDiscountType || "amount";
+      document.getElementById("editCustExtraDiscountVal").value = c.extraDiscountVal || 0;
+      document.getElementById("editCustDiscountIssuer").value = c.discountIssuer || "المشرف";
+      document.getElementById("editCustDiscountReason").value = c.discountReason || "";
       document.getElementById("editCustomerModal").style.display = "flex";
     }
     function closeEditCustomerModal() { editingCustomerIndex = null; document.getElementById("editCustomerModal").style.display = "none"; }
 
     function initFirebase(cfg) {
       try {
-        if (!cfg.databaseURL || !cfg.projectId) {
-          setStatus("err", "إعدادات غير مكتملة");
-          return;
-        }
+        if (!cfg.databaseURL || !cfg.projectId) { setStatus("err", "إعدادات غير مكتملة"); return; }
         if (stateRef) { stateRef.off(); stateRef = null; }
         if (fbApp && typeof fbApp.delete === "function") { fbApp.delete().catch(() => {}); }
-
         setStatus("wait", "جاري الاتصال...");
-        fbApp = firebase.initializeApp({
-          apiKey: cfg.apiKey,
-          projectId: cfg.projectId,
-          databaseURL: cfg.databaseURL
-        }, "app_" + Date.now());
-
+        fbApp = firebase.initializeApp({ apiKey: cfg.apiKey, projectId: cfg.projectId, databaseURL: cfg.databaseURL }, "app_" + Date.now());
         db = fbApp.database();
-
         db.ref(".info/connected").on("value", (snap) => {
-          if (snap.val() === true) {
-            setStatus("ok", "متصل بـ Firebase");
-            logCloud("تم الاتصال بنجاح بـ Firebase Realtime Database");
-          } else {
-            setStatus("err", "غير متصل بالسحابة");
-          }
+          if (snap.val() === true) { setStatus("ok", "متصل بـ Firebase"); logCloud("تم الاتصال بنجاح بـ Firebase Realtime Database"); }
+          else setStatus("err", "غير متصل بالسحابة");
         });
-
         stateRef = db.ref("almanzoomah_state");
         stateRef.on("value", (snap) => {
           const val = snap.val();
           if (val) {
             state = {
               prices: normalizePrices(val.prices),
+              dayDiscountPct: Math.min(100, Math.max(0, Number(val.dayDiscountPct) || 0)),
               bookings: normalizeBookings(val.bookings),
               customers: normalizeCustomers(val.customers)
             };
@@ -868,29 +1005,17 @@
             render();
             logCloud("تم استلام تحديث فوري من السحابة.");
           }
-        }, (err) => {
-          setStatus("err", "خطأ صلاحيات");
-          logCloud("خطأ قراءة: " + err.message);
-        });
-      } catch (e) {
-        setStatus("err", "خطأ في الاتصال");
-        logCloud("استثناء: " + e.message);
-      }
+        }, (err) => { setStatus("err", "خطأ صلاحيات"); logCloud("خطأ قراءة: " + err.message); });
+      } catch (e) { setStatus("err", "خطأ في الاتصال"); logCloud("استثناء: " + e.message); }
     }
 
     document.getElementById("toggleAdminBtn").addEventListener("click", () => {
-      if (isAdmin) { isAdmin = false; closeEditBookingModal(); closeEditCustomerModal(); render(); }
-      else openPinModal();
+      if (isAdmin) { isAdmin = false; closeEditBookingModal(); closeEditCustomerModal(); render(); } else openPinModal();
     });
     document.getElementById("cancelPinBtn").addEventListener("click", closePinModal);
     document.getElementById("confirmPinBtn").addEventListener("click", () => {
-      if (document.getElementById("pinInput").value.trim() === ADMIN_PASS) {
-        isAdmin = true;
-        closePinModal();
-        render();
-      } else {
-        document.getElementById("pinError").classList.remove("hidden");
-      }
+      if (document.getElementById("pinInput").value.trim() === ADMIN_PASS) { isAdmin = true; closePinModal(); render(); }
+      else document.getElementById("pinError").classList.remove("hidden");
     });
 
     document.getElementById("customerPortalBtn").addEventListener("click", openCustomerLoginModal);
@@ -899,18 +1024,10 @@
       const phone = normalizePhone(document.getElementById("loginPhoneInput").value);
       const pin = document.getElementById("loginCustPinInput").value.trim();
       const found = state.customers.find(c => normalizePhone(c.phone) === phone && String(c.pin) === pin);
-      if (found) {
-        loggedCustomerPhone = phone;
-        closeCustomerLoginModal();
-        render();
-      } else {
-        document.getElementById("customerLoginError").classList.remove("hidden");
-      }
+      if (found) { loggedCustomerPhone = phone; closeCustomerLoginModal(); render(); }
+      else document.getElementById("customerLoginError").classList.remove("hidden");
     });
-    document.getElementById("logoutCustomerBtn").addEventListener("click", () => {
-      loggedCustomerPhone = null;
-      render();
-    });
+    document.getElementById("logoutCustomerBtn").addEventListener("click", () => { loggedCustomerPhone = null; render(); });
 
     document.querySelectorAll(".tab").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -923,15 +1040,18 @@
       });
     });
 
-    document.getElementById("genPinBtn").addEventListener("click", () => {
-      document.getElementById("custPinInput").value = generatePin();
-    });
+    document.getElementById("genPinBtn").addEventListener("click", () => { document.getElementById("custPinInput").value = generatePin(); });
 
     document.getElementById("savePricesBtn").addEventListener("click", () => {
       const updated = {};
       for (const k of PRICE_KEYS) updated[k] = Number(document.getElementById("in_" + k).value) || 0;
       state.prices = updated;
       syncStateToCloud("تحديث الأسعار");
+    });
+
+    document.getElementById("saveDayDiscountBtn").addEventListener("click", () => {
+      state.dayDiscountPct = Math.min(100, Math.max(0, Number(document.getElementById("dayDiscountPctInput").value) || 0));
+      syncStateToCloud(`تحديث نسبة تخفيض النهار ${state.dayDiscountPct}%`);
     });
 
     document.getElementById("addBookingBtn").addEventListener("click", () => {
@@ -971,22 +1091,24 @@
 
     document.getElementById("addCustomerBtn").addEventListener("click", () => {
       const name = document.getElementById("custNameInput").value.trim();
-      const phone = normalizePhone(document.getElementById("custPhoneInput").value);
-      const pin = document.getElementById("custPinInput").value.trim() || generatePin();
-      const rateKey = document.getElementById("custRateKeyInput").value;
-      const hours = Math.max(0, Number(document.getElementById("custHoursInput").value) || 0);
-      const status = document.getElementById("custStatusInput").value === "paid" ? "paid" : "credit";
-      const rawTotal = document.getElementById("custTotalInput").value.trim();
-      const total = rawTotal !== "" ? Math.max(0, Number(rawTotal) || 0) : hours * (state.prices[rateKey] || 0);
-      const paid = status === "paid" ? total : Math.max(0, Number(document.getElementById("custPaidInput").value) || 0);
       if (!name) { setAdminMsg("يرجى إدخال اسم الزبون.", true); return; }
-      state.customers.push({ id: "cu_" + Date.now(), name, phone, pin, rateKey, hours, status, total, paid });
-      document.getElementById("custNameInput").value = "";
-      document.getElementById("custPhoneInput").value = "";
-      document.getElementById("custPinInput").value = "";
-      document.getElementById("custHoursInput").value = "";
-      document.getElementById("custPaidInput").value = "";
-      document.getElementById("custTotalInput").value = "";
+      state.customers.push({
+        id: "cu_" + Date.now(),
+        name,
+        phone: normalizePhone(document.getElementById("custPhoneInput").value),
+        pin: document.getElementById("custPinInput").value.trim() || generatePin(),
+        rateKey: document.getElementById("custRateKeyInput").value,
+        dayHours: Math.max(0, Number(document.getElementById("custDayHoursInput").value) || 0),
+        nightHours: Math.max(0, Number(document.getElementById("custNightHoursInput").value) || 0),
+        status: normalizeStatus(document.getElementById("custStatusInput").value),
+        paid: Math.max(0, Number(document.getElementById("custPaidInput").value) || 0),
+        extraDiscountType: document.getElementById("custExtraDiscountType").value === "percent" ? "percent" : "amount",
+        extraDiscountVal: Math.max(0, Number(document.getElementById("custExtraDiscountVal").value) || 0),
+        discountIssuer: document.getElementById("custDiscountIssuer").value === "المالك" ? "المالك" : "المشرف",
+        discountReason: document.getElementById("custDiscountReason").value.trim()
+      });
+      ["custNameInput", "custPhoneInput", "custPinInput", "custDayHoursInput", "custNightHoursInput", "custPaidInput", "custExtraDiscountVal", "custDiscountReason"]
+        .forEach(id => { document.getElementById(id).value = ""; });
       syncStateToCloud("إضافة زبون");
     });
 
@@ -1006,15 +1128,22 @@
     document.getElementById("saveEditCustomerBtn").addEventListener("click", () => {
       if (editingCustomerIndex === null || !state.customers[editingCustomerIndex]) return;
       const name = document.getElementById("editCustName").value.trim();
-      const phone = normalizePhone(document.getElementById("editCustPhone").value);
-      const pin = document.getElementById("editCustPin").value.trim() || generatePin();
-      const rateKey = document.getElementById("editCustRateKey").value;
-      const hours = Math.max(0, Number(document.getElementById("editCustHours").value) || 0);
-      const status = document.getElementById("editCustStatus").value === "paid" ? "paid" : "credit";
-      const total = Math.max(0, Number(document.getElementById("editCustTotal").value) || 0);
-      const paid = status === "paid" ? total : Math.max(0, Number(document.getElementById("editCustPaid").value) || 0);
       if (!name) return;
-      state.customers[editingCustomerIndex] = { ...state.customers[editingCustomerIndex], name, phone, pin, rateKey, hours, status, total, paid };
+      state.customers[editingCustomerIndex] = {
+        ...state.customers[editingCustomerIndex],
+        name,
+        phone: normalizePhone(document.getElementById("editCustPhone").value),
+        pin: document.getElementById("editCustPin").value.trim() || generatePin(),
+        rateKey: document.getElementById("editCustRateKey").value,
+        dayHours: Math.max(0, Number(document.getElementById("editCustDayHours").value) || 0),
+        nightHours: Math.max(0, Number(document.getElementById("editCustNightHours").value) || 0),
+        status: normalizeStatus(document.getElementById("editCustStatus").value),
+        paid: Math.max(0, Number(document.getElementById("editCustPaid").value) || 0),
+        extraDiscountType: document.getElementById("editCustExtraDiscountType").value === "percent" ? "percent" : "amount",
+        extraDiscountVal: Math.max(0, Number(document.getElementById("editCustExtraDiscountVal").value) || 0),
+        discountIssuer: document.getElementById("editCustDiscountIssuer").value === "المالك" ? "المالك" : "المشرف",
+        discountReason: document.getElementById("editCustDiscountReason").value.trim()
+      };
       closeEditCustomerModal();
       syncStateToCloud("تعديل زبون");
     });
@@ -1031,21 +1160,13 @@
     });
 
     document.getElementById("pushCloudBtn").addEventListener("click", () => {
-      if (!db) {
-        document.getElementById("cloudMsg").innerHTML = '<span class="err-text">فعّل الربط أولاً قبل الدفع.</span>';
-        return;
-      }
+      if (!db) { document.getElementById("cloudMsg").innerHTML = '<span class="err-text">فعّل الربط أولاً قبل الدفع.</span>'; return; }
       db.ref("almanzoomah_state").set(state)
-        .then(() => {
-          document.getElementById("cloudMsg").textContent = "تم دفع البيانات للسحابة بنجاح.";
-          logCloud("تم دفع البيانات الحالية إلى almanzoomah_state");
-        })
-        .catch((err) => {
-          document.getElementById("cloudMsg").innerHTML = `<span class="err-text">فشل الدفع: ${escapeHtml(err.message)}</span>`;
-          logCloud("فشل الدفع: " + err.message);
-        });
+        .then(() => { document.getElementById("cloudMsg").textContent = "تم دفع البيانات للسحابة بنجاح."; logCloud("تم دفع البيانات الحالية إلى almanzoomah_state"); })
+        .catch((err) => { document.getElementById("cloudMsg").innerHTML = `<span class="err-text">فشل الدفع: ${escapeHtml(err.message)}</span>`; logCloud("فشل الدفع: " + err.message); });
     });
 
+    startVerseCycle();
     const initialCfg = loadFbConfig();
     fillFbInputs(initialCfg);
     render();
