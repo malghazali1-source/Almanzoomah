@@ -106,6 +106,42 @@
         c.snapshots = c.snapshots.slice(0, 20);
       }
 
+      function openEditCustomerModal(index) {
+        const c = state.customers[index];
+        if (!canManage() || !c) return;
+        editingCustomerIndex = index;
+        byId("editCustName").value = c.name;
+        byId("editCustPhone").value = c.phone || "";
+        byId("editCustPin").value = c.pin || "";
+        byId("editCustRole").value = c.role || "customer";
+        byId("editCustRole").disabled = !isOwnerAdmin;
+        byId("editCustRateKey").value = c.rateKey;
+        byId("editCustDayHours").value = c.dayHours;
+        byId("editCustNightHours").value = c.nightHours;
+        byId("editCustStatus").value = c.status;
+        byId("editCustPaid").value = c.paid;
+        byId("editCustExtraDiscountType").value = c.extraDiscountType || "amount";
+        byId("editCustExtraDiscountVal").value = c.extraDiscountVal || 0;
+        byId("editCustDiscountIssuer").value = c.discountIssuer || "المشرف";
+        byId("editCustDiscountReason").value = c.discountReason || "";
+        byId("editCustomerModal").style.display = "flex";
+      }
+
+      function deleteCustomerAt(index) {
+        const c = state.customers[index];
+        if (!canManage() || !c) return;
+        if (!confirm(`حذف سجل الزبون "${c.name}"؟`)) return;
+        const removed = state.customers.splice(index, 1)[0];
+        if (selectedCustomerIndex === index) {
+          selectedCustomerIndex = null;
+          byId("customerDetailModal").style.display = "none";
+        } else if (selectedCustomerIndex !== null && selectedCustomerIndex > index) {
+          selectedCustomerIndex -= 1;
+        }
+        recordAudit("حذف زبون", cloneCustomerSnapshot(removed), null);
+        syncStateToCloud("حذف زبون");
+      }
+
       function getStatusBadge(status) {
         if (status === "paid") return '<span class="badge badge-paid">مسدد</span>';
         if (status === "exempt") return '<span class="badge badge-exempt">معفي</span>';
@@ -324,9 +360,12 @@
         if (!c) return;
         selectedCustomerIndex = index;
         const calc = computeCustomerCalc(c);
+        const manage = canManage();
         byId("detailCustTitle").textContent = `سجل الزبون: ${c.name}`;
         byId("detailCustMeta").textContent = `الجوال: ${c.phone || "-"} | الدور: ${c.role === "supervisor" ? "مشرف" : "زبون"} | الساعات: ${calc.totalHours} | المتبقي: ${calc.isExempt ? "0 (معفي)" : Math.round(calc.remaining)}`;
-        byId("detailAdminBox").classList.toggle("hidden", !canManage());
+        byId("detailAdminBox").classList.toggle("hidden", !manage);
+        byId("detailEditCustBtn").classList.toggle("hidden", !manage);
+        byId("detailDeleteCustBtn").classList.toggle("hidden", !manage);
         const nowVal = nowIsoLocal();
         byId("txStartInput").value = nowVal;
         byId("txEndInput").value = nowVal;
@@ -429,7 +468,7 @@
         const cBody = byId("customersBody");
         let sumH = 0, sumD = 0, sumT = 0, sumP = 0, sumR = 0;
         if (!state.customers.length) {
-          cBody.innerHTML = `<tr><td colspan="${manage ? 12 : 10}">لا توجد سجلات زبائن حالياً</td></tr>`;
+          cBody.innerHTML = `<tr><td colspan="${manage ? 12 : 11}">لا توجد سجلات زبائن حالياً</td></tr>`;
         } else {
           cBody.innerHTML = state.customers.map((c, i) => {
             const calc = computeCustomerCalc(c);
@@ -639,6 +678,12 @@
         openCustomerDetail(Number(btn.dataset.openCust));
       });
       byId("closeDetailModalBtn").addEventListener("click", () => { selectedCustomerIndex = null; byId("customerDetailModal").style.display = "none"; });
+      byId("detailEditCustBtn").addEventListener("click", () => {
+        if (selectedCustomerIndex !== null) openEditCustomerModal(selectedCustomerIndex);
+      });
+      byId("detailDeleteCustBtn").addEventListener("click", () => {
+        if (selectedCustomerIndex !== null) deleteCustomerAt(selectedCustomerIndex);
+      });
 
       ["txTypeInput", "txPeriodInput", "txValueInput"].forEach((id) => {
         byId(id).addEventListener("input", () => refreshTxAutoCalc(false));
@@ -803,27 +848,18 @@
           recordAudit("ترقية/إلغاء إشراف", beforeSnap, afterSnap);
           syncStateToCloud("تحديث دور المشرف");
         } else if (btn.dataset.cAction === "edit") {
-          editingCustomerIndex = i;
-          byId("editCustName").value = c.name; byId("editCustPhone").value = c.phone || ""; byId("editCustPin").value = c.pin || "";
-          byId("editCustRole").value = c.role || "customer"; byId("editCustRateKey").value = c.rateKey;
-          byId("editCustDayHours").value = c.dayHours; byId("editCustNightHours").value = c.nightHours;
-          byId("editCustStatus").value = c.status; byId("editCustPaid").value = c.paid;
-          byId("editCustExtraDiscountType").value = c.extraDiscountType || "amount";
-          byId("editCustExtraDiscountVal").value = c.extraDiscountVal || 0;
-          byId("editCustDiscountIssuer").value = c.discountIssuer || "المشرف";
-          byId("editCustDiscountReason").value = c.discountReason || "";
-          byId("editCustomerModal").style.display = "flex";
-        } else if (btn.dataset.cAction === "delete" && confirm(`حذف سجل الزبون "${c.name}"؟`)) {
-          const removed = state.customers.splice(i, 1)[0];
-          recordAudit("حذف زبون", cloneCustomerSnapshot(removed), null);
-          syncStateToCloud("حذف زبون");
+          openEditCustomerModal(i);
+        } else if (btn.dataset.cAction === "delete") {
+          deleteCustomerAt(i);
         }
       });
 
       byId("cancelEditCustomerBtn").addEventListener("click", () => { editingCustomerIndex = null; byId("editCustomerModal").style.display = "none"; });
       byId("saveEditCustomerBtn").addEventListener("click", () => {
         if (!canManage() || editingCustomerIndex === null) return;
-        const prev = state.customers[editingCustomerIndex];
+        const idx = editingCustomerIndex;
+        const prev = state.customers[idx];
+        if (!prev) return;
         const nextRole = isOwnerAdmin ? (byId("editCustRole").value === "supervisor" ? "supervisor" : "customer") : prev.role;
         const beforeSnap = cloneCustomerSnapshot(prev);
         const snapshots = [...(prev.snapshots || [])];
@@ -837,7 +873,7 @@
         logs.unshift({ time: new Date().toLocaleString("ar-YE"), text: `${currentActorName()}: تعديل البيانات` });
         const next = {
           ...prev,
-          name: byId("editCustName").value.trim(),
+          name: byId("editCustName").value.trim() || prev.name,
           phone: normalizePhone(byId("editCustPhone").value),
           pin: byId("editCustPin").value.trim() || generatePin(),
           role: nextRole,
@@ -854,10 +890,12 @@
           snapshots: snapshots.slice(0, 20)
         };
         const afterSnap = cloneCustomerSnapshot(next);
-        state.customers[editingCustomerIndex] = next;
+        state.customers[idx] = next;
         recordAudit("تعديل زبون", beforeSnap, afterSnap);
-        editingCustomerIndex = null; byId("editCustomerModal").style.display = "none";
+        editingCustomerIndex = null;
+        byId("editCustomerModal").style.display = "none";
         syncStateToCloud("تعديل زبون");
+        if (selectedCustomerIndex === idx) openCustomerDetail(idx);
       });
 
       byId("saveCloudBtn").addEventListener("click", () => {
