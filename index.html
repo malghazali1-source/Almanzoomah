@@ -361,3 +361,384 @@
       </div>
     </div>
   </div>
+  <script>
+    const STORAGE_KEY = "ghazali_water_system_v3";
+    const OWNER_PIN = "1234";
+    const RATE_LABELS = {
+      qat_valley_solar: "القات - وادي - طاقة شمسية",
+      qat_valley_diesel: "القات - وادي - ماكينة ديزل",
+      qat_high_solar: "القات - مرتفعات - طاقة شمسية",
+      qat_high_diesel: "القات - مرتفعات - ماكينة ديزل",
+      crop_valley_solar: "الزرع - وادي - طاقة شمسية",
+      crop_valley_diesel: "الزرع - وادي - ماكينة ديزل"
+    };
+
+    const defaultState = {
+      isOwner: false,
+      dayDiscountPct: 0,
+      prices: {
+        qat_valley_solar: 3000, qat_valley_diesel: 3500,
+        qat_high_solar: 4000, qat_high_diesel: 4500,
+        crop_valley_solar: 2000, crop_valley_diesel: 3000
+      },
+      bookings: [],
+      customers: [],      // زبائن فقط (يمكن ترقية أي منهم إلى مشرف لاحقاً)
+      supervisors: [],    // مشرفون مستقلون (ليسوا زبائن)
+      cloud: { apiKey: "", projectId: "", dbUrl: "" }
+    };
+
+    let state = loadState();
+    let editingCustomerId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    }
+
+    function setMsg(text, isErr = false) {
+      const el = document.getElementById("adminMsg");
+      el.textContent = text;
+      el.className = isErr ? "msg err-text" : "msg";
+    }
+
+    function calcCustomer(c) {
+      const rate = Number(state.prices[c.rateKey] || 0);
+      const dayH = Number(c.dayHours || 0);
+      const nightH = Number(c.nightHours || 0);
+      const dayDisc = Math.min(100, Math.max(0, Number(state.dayDiscountPct || 0))) / 100;
+      const original = (dayH + nightH) * rate;
+      const discount = dayH * rate * dayDisc;
+      const net = Math.max(0, original - discount);
+      const paid = Number(c.paid || 0);
+      const remaining = Math.max(0, net - paid);
+      return { hours: dayH + nightH, original, discount, net, paid, remaining };
+    }
+
+    function render() {
+      const isOwner = !!state.isOwner;
+      document.getElementById("adminPanel").classList.toggle("hidden", !isOwner);
+      document.getElementById("actionsHeader").classList.toggle("hidden", !isOwner);
+      document.getElementById("customersActionsHeader").classList.toggle("hidden", !isOwner);
+      document.getElementById("pinColHeader").classList.toggle("hidden", !isOwner);
+      document.getElementById("toggleAdminBtn").textContent = isOwner ? "خروج المالك" : "دخول المالك";
+      document.getElementById("dayDiscountDisplay").textContent = state.dayDiscountPct || 0;
+
+      Object.entries(state.prices).forEach(([k, v]) => {
+        const cell = document.getElementById("p_" + k);
+        const inp = document.getElementById("in_" + k);
+        if (cell) cell.textContent = v;
+        if (inp) inp.value = v;
+      });
+
+      const bBody = document.getElementById("bookingsBody");
+      bBody.innerHTML = state.bookings.length
+        ? state.bookings.map(b => `
+            <tr>
+              <td>${b.farmer}</td>
+              <td>${RATE_LABELS[b.crop] || b.crop}</td>
+              <td>${b.slot}</td>
+              ${isOwner ? `<td><button type="button" class="btn-danger" onclick="deleteBooking('${b.id}')">حذف</button></td>` : ""}
+            </tr>
+          `).join("")
+        : `<tr><td colspan="${isOwner ? 4 : 3}">لا توجد حجوزات حالياً</td></tr>`;
+
+      const supList = document.getElementById("supervisorsList");
+      const promotedSups = state.customers.filter(c => c.role === "supervisor").map(c =>
+        `<span class="cust-chip">${c.name} <span class="badge badge-sup">زبون مُرقّى</span></span>`
+      );
+      const standaloneSups = state.supervisors.map(s =>
+        `<span class="cust-chip">${s.name} <span class="badge badge-sup">مشرف مستقل</span>${isOwner ? ` <button type="button" class="btn-danger" style="padding:2px 7px;font-size:0.75rem" onclick="deleteSupervisor('${s.id}')">×</button>` : ""}</span>`
+      );
+      supList.innerHTML = [...standaloneSups, ...promotedSups].join("") || `<span style="color:var(--muted)">لا يوجد مشرفون بعد</span>`;
+
+      const cBody = document.getElementById("customersBody");
+      const cChips = document.getElementById("customerChips");
+      let totH = 0, totD = 0, totN = 0, totP = 0, totR = 0;
+
+      if (!state.customers.length) {
+        cBody.innerHTML = `<tr><td colspan="${isOwner ? 12 : 11}">لا توجد سجلات زبائن حالياً</td></tr>`;
+        cChips.innerHTML = "";
+      } else {
+        cChips.innerHTML = state.customers.map(c =>
+          `<span class="cust-chip">${c.name}${c.role === "supervisor" ? ' <span class="badge badge-sup">مشرف</span>' : ""}</span>`
+        ).join("");
+
+        cBody.innerHTML = state.customers.map(c => {
+          const calc = calcCustomer(c);
+          totH += calc.hours; totD += calc.discount; totN += calc.net; totP += calc.paid; totR += calc.remaining;
+          const isSup = c.role === "supervisor";
+          const promoteBtn = isSup
+            ? `<span class="badge badge-sup">مشرف</span>`
+            : `<button type="button" class="btn-sup" onclick="promoteCustomer('${c.id}')">تحويل إلى مشرف</button>`;
+          return `
+            <tr class="row-${c.status || "credit"}">
+              <td>${c.name} ${isSup ? '<span class="badge badge-sup">مشرف</span>' : '<span class="badge badge-exempt">زبون</span>'}</td>
+              <td class="mono">${c.phone || "-"}</td>
+              ${isOwner ? `<td class="mono">${c.pin || "-"}</td>` : ""}
+              <td>${RATE_LABELS[c.rateKey] || c.rateKey}</td>
+              <td>${c.dayHours || 0} / ${c.nightHours || 0}</td>
+              <td><span class="badge badge-${c.status || "credit"}">${c.status === "paid" ? "مسدد" : c.status === "exempt" ? "معفي" : "أجل"}</span></td>
+              <td>${Math.round(calc.original)}</td>
+              <td>${Math.round(calc.discount)}</td>
+              <td>${Math.round(calc.net)}</td>
+              <td>${Math.round(calc.paid)}</td>
+              <td>${Math.round(calc.remaining)}</td>
+              ${isOwner ? `<td><div class="row-actions">${promoteBtn}<button type="button" class="btn-secondary" onclick="openEditCustomer('${c.id}')">تعديل</button><button type="button" class="btn-danger" onclick="deleteCustomer('${c.id}')">حذف</button></div></td>` : ""}
+            </tr>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("sumHours").textContent = totH;
+      document.getElementById("sumDiscount").textContent = Math.round(totD);
+      document.getElementById("sumTotal").textContent = Math.round(totN);
+      document.getElementById("sumPaid").textContent = Math.round(totP);
+      document.getElementById("sumRemaining").textContent = Math.round(totR);
+    }
+
+    window.promoteCustomer = function (id) {
+      if (!state.isOwner) return;
+      const c = state.customers.find(x => x.id === id);
+      if (!c) return;
+      c.role = "supervisor";
+      c.promotedAt = new Date().toISOString();
+      saveState();
+      setMsg(`تم تحويل الزبون «${c.name}» إلى مشرف مع الإبقاء على سجله كزبون.`);
+    };
+
+    window.deleteCustomer = function (id) {
+      if (!state.isOwner) return;
+      state.customers = state.customers.filter(x => x.id !== id);
+      saveState();
+      setMsg("تم حذف سجل الزبون.");
+    };
+
+    window.deleteSupervisor = function (id) {
+      if (!state.isOwner) return;
+      state.supervisors = state.supervisors.filter(x => x.id !== id);
+      saveState();
+      setMsg("تم حذف المشرف المستقل.");
+    };
+
+    window.deleteBooking = function (id) {
+      if (!state.isOwner) return;
+      state.bookings = state.bookings.filter(x => x.id !== id);
+      saveState();
+    };
+
+    window.openEditCustomer = function (id) {
+      if (!state.isOwner) return;
+      const c = state.customers.find(x => x.id === id);
+      if (!c) return;
+      editingCustomerId = id;
+      document.getElementById("editCustName").value = c.name || "";
+      document.getElementById("editCustPhone").value = c.phone || "";
+      document.getElementById("editCustPin").value = c.pin || "";
+      document.getElementById("editCustDayHours").value = c.dayHours || 0;
+      document.getElementById("editCustNightHours").value = c.nightHours || 0;
+      document.getElementById("editCustPaid").value = c.paid || 0;
+      document.getElementById("editCustomerModal").classList.add("open");
+    };
+
+    document.getElementById("saveEditCustomerBtn").addEventListener("click", () => {
+      const c = state.customers.find(x => x.id === editingCustomerId);
+      if (!c) return;
+      c.name = document.getElementById("editCustName").value.trim() || c.name;
+      c.phone = document.getElementById("editCustPhone").value.trim();
+      c.pin = document.getElementById("editCustPin").value.trim();
+      c.dayHours = Number(document.getElementById("editCustDayHours").value || 0);
+      c.nightHours = Number(document.getElementById("editCustNightHours").value || 0);
+      c.paid = Number(document.getElementById("editCustPaid").value || 0);
+      document.getElementById("editCustomerModal").classList.remove("open");
+      saveState();
+      setMsg(`تم تحديث سجل «${c.name}».`);
+    });
+
+    document.getElementById("cancelEditCustomerBtn").addEventListener("click", () => {
+      document.getElementById("editCustomerModal").classList.remove("open");
+    });
+
+    document.getElementById("addCustomerBtn").addEventListener("click", () => {
+      const name = document.getElementById("custNameInput").value.trim();
+      if (!name) return setMsg("اكتب اسم الزبون أولاً.", true);
+      state.customers.push({
+        id: "c_" + Date.now(),
+        name,
+        phone: document.getElementById("custPhoneInput").value.trim(),
+        pin: document.getElementById("custPinInput").value.trim() || String(Math.floor(1000 + Math.random() * 9000)),
+        role: "customer",
+        rateKey: document.getElementById("custRateKeyInput").value,
+        dayHours: Number(document.getElementById("custDayHoursInput").value || 0),
+        nightHours: Number(document.getElementById("custNightHoursInput").value || 0),
+        status: document.getElementById("custStatusInput").value,
+        paid: Number(document.getElementById("custPaidInput").value || 0)
+      });
+      document.getElementById("custNameInput").value = "";
+      saveState();
+      setMsg(`تمت إضافة الزبون «${name}».`);
+    });
+
+    document.getElementById("addSupervisorBtn").addEventListener("click", () => {
+      const name = document.getElementById("supNameInput").value.trim();
+      if (!name) return setMsg("اكتب اسم المشرف أولاً.", true);
+      state.supervisors.push({
+        id: "s_" + Date.now(),
+        name,
+        phone: document.getElementById("supPhoneInput").value.trim(),
+        pin: document.getElementById("supPinInput").value.trim() || String(Math.floor(1000 + Math.random() * 9000)),
+        note: document.getElementById("supNoteInput").value.trim(),
+        createdAt: new Date().toISOString()
+      });
+      document.getElementById("supNameInput").value = "";
+      saveState();
+      setMsg(`تمت إضافة المشرف المستقل «${name}» دون إضافته لقائمة الزبائن.`);
+    });
+
+    document.getElementById("genPinBtn").addEventListener("click", () => {
+      document.getElementById("custPinInput").value = String(Math.floor(1000 + Math.random() * 9000));
+    });
+
+    document.getElementById("saveDayDiscountBtn").addEventListener("click", () => {
+      state.dayDiscountPct = Math.min(100, Math.max(0, Number(document.getElementById("dayDiscountPctInput").value || 0)));
+      saveState();
+      setMsg("تم حفظ نسبة تخفيض النهار.");
+    });
+
+    document.getElementById("savePricesBtn").addEventListener("click", () => {
+      Object.keys(state.prices).forEach(k => {
+        state.prices[k] = Number(document.getElementById("in_" + k).value || state.prices[k]);
+      });
+      saveState();
+      setMsg("تم حفظ الأسعار.");
+    });
+
+    document.getElementById("addBookingBtn").addEventListener("click", () => {
+      const farmer = document.getElementById("farmerInput").value.trim();
+      const slot = document.getElementById("slotInput").value.trim();
+      if (!farmer || !slot) return setMsg("أدخل اسم المزارع والموعد.", true);
+      state.bookings.push({ id: "b_" + Date.now(), farmer, crop: document.getElementById("cropInput").value, slot });
+      document.getElementById("farmerInput").value = "";
+      document.getElementById("slotInput").value = "";
+      saveState();
+      setMsg("تمت إضافة الحجز.");
+    });
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const t = btn.dataset.tab;
+        ["tabBookings", "tabCustomers", "tabCloud"].forEach(id => {
+          document.getElementById(id).classList.toggle("hidden", id !== t);
+        });
+      });
+    });
+
+    document.getElementById("toggleAdminBtn").addEventListener("click", () => {
+      if (state.isOwner) {
+        state.isOwner = false;
+        saveState();
+        return;
+      }
+      document.getElementById("pinError").classList.add("hidden");
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinModal").classList.add("open");
+    });
+
+    document.getElementById("confirmPinBtn").addEventListener("click", () => {
+      if (document.getElementById("pinInput").value.trim() === OWNER_PIN) {
+        state.isOwner = true;
+        document.getElementById("pinModal").classList.remove("open");
+        saveState();
+        setMsg("تم تسجيل دخول المالك.");
+      } else {
+        document.getElementById("pinError").classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("cancelPinBtn").addEventListener("click", () => {
+      document.getElementById("pinModal").classList.remove("open");
+    });
+
+    document.getElementById("customerPortalBtn").addEventListener("click", () => {
+      document.getElementById("customerLoginError").classList.add("hidden");
+      document.getElementById("customerLoginModal").classList.add("open");
+    });
+
+    document.getElementById("cancelCustomerLoginBtn").addEventListener("click", () => {
+      document.getElementById("customerLoginModal").classList.remove("open");
+    });
+
+    document.getElementById("confirmCustomerLoginBtn").addEventListener("click", () => {
+      const phone = document.getElementById("loginPhoneInput").value.trim();
+      const pin = document.getElementById("loginCustPinInput").value.trim();
+      const cust = state.customers.find(c => c.phone === phone && c.pin === pin);
+      const sup = state.supervisors.find(s => s.phone === phone && s.pin === pin);
+      const acc = cust || sup;
+      if (!acc) {
+        document.getElementById("customerLoginError").classList.remove("hidden");
+        return;
+      }
+      document.getElementById("customerLoginModal").classList.remove("open");
+      document.getElementById("customerPortalCard").classList.remove("hidden");
+      document.getElementById("portalCustomerName").textContent = acc.name;
+      document.getElementById("portalCustomerPhone").textContent = acc.phone || "-";
+      const isSup = !!sup || acc.role === "supervisor";
+      document.getElementById("portalSupBadge").classList.toggle("hidden", !isSup);
+
+      if (cust) {
+        const calc = calcCustomer(cust);
+        document.getElementById("pHours").textContent = calc.hours;
+        document.getElementById("pDiscount").textContent = Math.round(calc.discount);
+        document.getElementById("pTotal").textContent = Math.round(calc.net);
+        document.getElementById("pPaid").textContent = Math.round(calc.paid);
+        document.getElementById("pRemaining").textContent = Math.round(calc.remaining);
+        document.getElementById("portalRecordsBody").innerHTML = `
+          <tr>
+            <td>${RATE_LABELS[cust.rateKey] || cust.rateKey}</td>
+            <td>${cust.dayHours || 0} / ${cust.nightHours || 0}</td>
+            <td>${cust.status || "credit"}</td>
+            <td>${Math.round(calc.original)}</td>
+            <td>${Math.round(calc.discount)}</td>
+            <td>${Math.round(calc.net)}</td>
+            <td>${Math.round(calc.paid)}</td>
+            <td>${Math.round(calc.remaining)}</td>
+          </tr>`;
+      } else {
+        ["pHours", "pDiscount", "pTotal", "pPaid", "pRemaining"].forEach(id => document.getElementById(id).textContent = "—");
+        document.getElementById("portalRecordsBody").innerHTML = `<tr><td colspan="8">حساب مشرف مستقل (لا توجد سجلات ري كزبون)</td></tr>`;
+      }
+    });
+
+    document.getElementById("logoutCustomerBtn").addEventListener("click", () => {
+      document.getElementById("customerPortalCard").classList.add("hidden");
+    });
+
+    document.getElementById("saveCloudBtn").addEventListener("click", () => {
+      state.cloud = {
+        apiKey: document.getElementById("fbApiKey").value.trim(),
+        projectId: document.getElementById("fbProjectId").value.trim(),
+        dbUrl: document.getElementById("fbDbUrl").value.trim()
+      };
+      saveState();
+      document.getElementById("cloudLog").textContent = JSON.stringify(state.cloud, null, 2);
+    });
+
+    document.getElementById("fbApiKey").value = state.cloud.apiKey || "";
+    document.getElementById("fbProjectId").value = state.cloud.projectId || "";
+    document.getElementById("fbDbUrl").value = state.cloud.dbUrl || "";
+    document.getElementById("dayDiscountPctInput").value = state.dayDiscountPct || 0;
+    render();
+  </script>
+</body>
+</html>
