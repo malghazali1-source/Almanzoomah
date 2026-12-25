@@ -1,238 +1,433 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منظومة محمد ناجي الغزالي - إدارة وتنظيم توزيع المياه</title>
-  <style>
-    :root {
-      --bg: #f4f7f6; --card: #ffffff; --primary: #0f766e; --primary-dark: #115e59;
-      --text: #0f172a; --muted: #64748b; --border: #e2e8f0; --warn: #eab308; --err: #dc2626;
+  <script>
+    const STORAGE_KEY = "ghazali_water_system_v5";
+    const DEFAULT_OWNER_PIN = "5956";
+
+    const defaultState = {
+      isOwner: false,
+      ownerPin: DEFAULT_OWNER_PIN,
+      ownerEmail: "",
+      mailCfg: { serviceId: "", templateId: "", publicKey: "" },
+      cloud: { apiKey: "", projectId: "", dbUrl: "", roomPath: "ghazali_system" },
+      dayDiscountPct: 0,
+      ratePerHour: 3000,
+      customers: [],
+      supervisors: []
+    };
+
+    let state = loadState();
+    let syncTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          return {
+            ...structuredClone(defaultState),
+            ...p,
+            ownerPin: p.ownerPin || DEFAULT_OWNER_PIN,
+            mailCfg: { ...defaultState.mailCfg, ...(p.mailCfg || {}) },
+            cloud: { ...defaultState.cloud, ...(p.cloud || {}) }
+          };
+        }
+
+        // استرجاع تلقائي من المفاتيح القديمة في localStorage إن وُجدت
+        const legacyKeys = [
+          "ghazali_water_system_v4",
+          "ghazali_water_system_v3",
+          ...Object.keys(localStorage).filter(k => k.includes("ghazali") || k.includes("water"))
+        ];
+
+        let merged = structuredClone(defaultState);
+        for (const key of new Set(legacyKeys)) {
+          const oldRaw = localStorage.getItem(key);
+          if (!oldRaw) continue;
+          const old = JSON.parse(oldRaw);
+          if (!old || typeof old !== "object") continue;
+
+          merged = {
+            ...merged,
+            ...old,
+            ownerPin: old.ownerPin || merged.ownerPin || DEFAULT_OWNER_PIN,
+            ownerEmail: old.ownerEmail || merged.ownerEmail || "",
+            dayDiscountPct: old.dayDiscountPct ?? merged.dayDiscountPct,
+            ratePerHour: old.ratePerHour ?? merged.ratePerHour,
+            customers: Array.isArray(old.customers) && old.customers.length ? old.customers : merged.customers,
+            supervisors: Array.isArray(old.supervisors) && old.supervisors.length ? old.supervisors : merged.supervisors,
+            mailCfg: { ...merged.mailCfg, ...(old.mailCfg || {}) },
+            cloud: {
+              apiKey: old.cloud?.apiKey || old.firebase?.apiKey || merged.cloud.apiKey,
+              projectId: old.cloud?.projectId || old.firebase?.projectId || merged.cloud.projectId,
+              dbUrl: old.cloud?.dbUrl || old.cloud?.databaseURL || old.firebase?.databaseURL || merged.cloud.dbUrl,
+              roomPath: old.cloud?.roomPath || old.firebase?.roomPath || merged.cloud.roomPath
+            }
+          };
+        }
+
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+        return merged;
+      } catch {
+        return structuredClone(defaultState);
+      }
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 78px; }
-    header { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; padding: 18px 16px; }
-    .wrap { max-width: 1240px; margin: 0 auto; padding: 16px; }
-    .top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-    .title h1 { margin: 0; font-size: 1.35rem; }
-    .title p { margin: 6px 0 0; font-size: 0.92rem; opacity: 0.95; }
-    .corner-verse {
-      position: fixed; bottom: 12px; left: 12px; z-index: 40; max-width: min(92vw, 450px);
-      background: rgba(15, 23, 42, 0.92); color: #f8fafc; border-radius: 12px; padding: 8px 12px; font-size: 0.84rem;
+
+    function setConn(mode, label) {
+      const dot = document.getElementById("connDot");
+      dot.className = "dot " + (mode === "ok" ? "ok" : mode === "err" ? "err" : "");
+      document.getElementById("connText").textContent = label;
     }
-    .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .status-pill { display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.16); padding: 7px 12px; border-radius: 999px; font-size: 0.88rem; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warn); display: inline-block; }
-    .dot.ok { background: #4ade80; }
-    .dot.err { background: #f87171; }
-    button { border: 0; border-radius: 8px; padding: 8px 13px; cursor: pointer; font-weight: 600; font-size: 0.9rem; }
-    .btn-light { background: #fff; color: var(--primary-dark); }
-    .btn-light-outline { background: rgba(255, 255, 255, 0.16); color: #fff; border: 1px solid rgba(255, 255, 255, 0.35); }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-secondary { background: #e2e8f0; color: var(--text); }
-    .btn-danger { background: #fee2e2; color: var(--err); }
-    .btn-sup { background: #ede9fe; color: #5b21b6; }
-    .btn-link { background: transparent; color: var(--primary-dark); padding: 4px 6px; text-decoration: underline; }
-    .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
-    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-    h2 { margin: 0; font-size: 1.1rem; }
-    h3 { margin: 0 0 8px; font-size: 1rem; color: var(--primary-dark); }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 840px; }
-    th, td { border: 1px solid var(--border); padding: 9px 10px; text-align: right; vertical-align: top; }
-    th { background: #f8fafc; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-    label { display: block; font-size: 0.86rem; color: var(--muted); margin-bottom: 4px; }
-    input, select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-    .tab.active { background: var(--primary); color: #fff; }
-    .hidden { display: none; }
-    pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; font-size: 0.82rem; max-height: 200px; overflow: auto; direction: ltr; text-align: left; }
-    .msg { margin-top: 8px; font-size: 0.9rem; color: var(--primary-dark); }
-    .err-text { color: var(--err); }
-    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; display: inline-block; }
-    .badge-credit { background: #fef9c3; color: #854d0e; }
-    .badge-exempt { background: #e0f2fe; color: #0369a1; }
-    .badge-sup { background: #ede9fe; color: #5b21b6; }
-    .customer-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-    .cust-chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border); background: #f8fafc; font-size: 0.88rem; }
-    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
-    .stat { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
-    .stat span { display: block; font-size: 0.8rem; color: var(--muted); }
-    .stat strong { font-size: 1.05rem; }
-    .box-soft { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
-    .modal-backdrop.open { display: flex; }
-    .mono { direction: ltr; unicode-bidi: embed; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="wrap top-bar">
-      <div class="title">
-        <h1>منظومة محمد ناجي الغزالي</h1>
-        <p>﴿ماشاءالله﴾ — إدارة وتنظيم توزيع المياه</p>
-      </div>
-      <div class="actions">
-        <span class="status-pill"><span id="connDot" class="dot"></span><span id="connText">محلي</span></span>
-        <button id="customerPortalBtn" type="button" class="btn-light-outline">دخول الزبون / المشرف</button>
-        <button id="toggleAdminBtn" type="button" class="btn-light">دخول المالك</button>
-      </div>
-    </div>
-  </header>
 
-  <main class="wrap">
-    <section id="customerPortalCard" class="card hidden">
-      <div class="card-head">
-        <div>
-          <h2>بوابة الزبون / المشرف: <span id="portalCustomerName">-</span> <span id="portalSupBadge" class="badge badge-sup hidden">مشرف</span></h2>
-          <div style="font-size:0.88rem;color:var(--muted);">الجوال: <span id="portalCustomerPhone" class="mono">-</span></div>
-        </div>
-        <button id="logoutCustomerBtn" type="button" class="btn-secondary">خروج</button>
-      </div>
-      <div class="summary-grid">
-        <div class="stat"><span>إجمالي الساعات</span><strong id="pHours">0</strong></div>
-        <div class="stat"><span>التخفيض</span><strong id="pDiscount">0</strong></div>
-        <div class="stat"><span>الصافي</span><strong id="pTotal">0</strong></div>
-        <div class="stat"><span>المدفوع</span><strong id="pPaid">0</strong></div>
-        <div class="stat"><span>المتبقي</span><strong id="pRemaining">0</strong></div>
-      </div>
-    </section>
+    function getDbBaseUrl() {
+      const raw = (state.cloud.dbUrl || "").trim().replace(/\/+$/, "");
+      const path = (state.cloud.roomPath || "ghazali_system").trim().replace(/^\/+|\/+$/g, "");
+      if (!raw) return "";
+      return `${raw}/${path}`;
+    }
 
-    <section class="card">
-      <h2>المشرفون (المُرقّون من الزبائن والمستقلون)</h2>
-      <div id="supervisorsList" class="customer-list"></div>
-    </section>
+    function cloudPayload() {
+      return {
+        ownerPin: state.ownerPin,
+        ownerEmail: state.ownerEmail,
+        dayDiscountPct: state.dayDiscountPct,
+        ratePerHour: state.ratePerHour,
+        customers: state.customers,
+        supervisors: state.supervisors,
+        updatedAt: Date.now()
+      };
+    }
 
-    <section class="card">
-      <div class="card-head">
-        <h2>قائمة الزبائن وسجلاتهم</h2>
-        <div style="font-size:0.88rem;color:var(--primary-dark);font-weight:700;">
-          تخفيض النهار: <span id="dayDiscountDisplay">0</span>%
-        </div>
-      </div>
-      <div id="customerChips" class="customer-list"></div>
-      <div class="summary-grid">
-        <div class="stat"><span>إجمالي الساعات</span><strong id="sumHours">0</strong></div>
-        <div class="stat"><span>التخفيضات</span><strong id="sumDiscount">0</strong></div>
-        <div class="stat"><span>الصافي</span><strong id="sumTotal">0</strong></div>
-        <div class="stat"><span>المدفوع</span><strong id="sumPaid">0</strong></div>
-        <div class="stat"><span>المتبقي</span><strong id="sumRemaining">0</strong></div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
+    async function pushToCloud(silent = true) {
+      const base = getDbBaseUrl();
+      if (!base) return;
+      try {
+        const res = await fetch(`${base}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(cloudPayload())
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        setConn("ok", "متصل بالسحابة");
+        document.getElementById("cloudLog").textContent = "تم الدفع: " + new Date().toLocaleTimeString();
+        if (!silent) setMsg("تمت مزامنة البيانات إلى السحابة.");
+      } catch (e) {
+        setConn("err", "خطأ سحابي");
+        document.getElementById("cloudLog").textContent = String(e);
+        if (!silent) setMsg("تعذر الدفع إلى السحابة (تحقق من الرابط وقواعد Firebase).", true);
+      }
+    }
+
+    async function pullFromCloud(silent = true) {
+      const base = getDbBaseUrl();
+      if (!base) return;
+      try {
+        const res = await fetch(`${base}.json`);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (data && typeof data === "object") {
+          state.ownerPin = data.ownerPin || state.ownerPin || DEFAULT_OWNER_PIN;
+          state.ownerEmail = data.ownerEmail ?? state.ownerEmail;
+          state.dayDiscountPct = Number(data.dayDiscountPct ?? state.dayDiscountPct ?? 0);
+          state.ratePerHour = Number(data.ratePerHour ?? state.ratePerHour ?? 3000);
+          state.customers = Array.isArray(data.customers) ? data.customers : state.customers;
+          state.supervisors = Array.isArray(data.supervisors) ? data.supervisors : state.supervisors;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          render();
+        }
+        setConn("ok", "متصل بالسحابة");
+        document.getElementById("cloudLog").textContent = "تم السحب: " + new Date().toLocaleTimeString();
+        if (!silent) setMsg("تم سحب أحدث البيانات من السحابة.");
+      } catch (e) {
+        setConn("err", "خطأ سحابي");
+        document.getElementById("cloudLog").textContent = String(e);
+        if (!silent) setMsg("تعذر السحب من السحابة.", true);
+      }
+    }
+
+    function saveState(syncCloud = true) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+      if (syncCloud && getDbBaseUrl()) {
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => pushToCloud(true), 400);
+      }
+    }
+
+    function setMsg(text, isErr = false) {
+      const el = document.getElementById("adminMsg");
+      el.textContent = text;
+      el.className = isErr ? "msg err-text" : "msg";
+    }
+
+    function calcCustomer(c) {
+      const h = Number(c.dayHours || 0) + Number(c.nightHours || 0);
+      const original = h * state.ratePerHour;
+      const discount = Number(c.dayHours || 0) * state.ratePerHour * ((state.dayDiscountPct || 0) / 100);
+      const net = Math.max(0, original - discount);
+      const paid = Number(c.paid || 0);
+      return { hours: h, original, discount, net, paid, remaining: Math.max(0, net - paid) };
+    }
+
+    function render() {
+      const isOwner = !!state.isOwner;
+      document.getElementById("adminPanel").classList.toggle("hidden", !isOwner);
+      document.getElementById("customersActionsHeader").classList.toggle("hidden", !isOwner);
+      document.getElementById("pinColHeader").classList.toggle("hidden", !isOwner);
+      document.getElementById("toggleAdminBtn").textContent = isOwner ? "خروج المالك" : "دخول المالك";
+      document.getElementById("dayDiscountDisplay").textContent = state.dayDiscountPct || 0;
+      document.getElementById("ownerEmailInput").value = state.ownerEmail || "";
+      document.getElementById("ejsServiceId").value = state.mailCfg.serviceId || "";
+      document.getElementById("ejsTemplateId").value = state.mailCfg.templateId || "";
+      document.getElementById("ejsPublicKey").value = state.mailCfg.publicKey || "";
+      document.getElementById("fbApiKey").value = state.cloud.apiKey || "";
+      document.getElementById("fbProjectId").value = state.cloud.projectId || "";
+      document.getElementById("fbDbUrl").value = state.cloud.dbUrl || "";
+      document.getElementById("fbRoomPath").value = state.cloud.roomPath || "ghazali_system";
+
+      const supList = document.getElementById("supervisorsList");
+      const promoted = state.customers.filter(c => c.role === "supervisor").map(c =>
+        `<span class="cust-chip">${c.name} <span class="badge badge-sup">زبون مُرقّى</span></span>`
+      );
+      const standalone = state.supervisors.map(s =>
+        `<span class="cust-chip">${s.name} <span class="badge badge-sup">مشرف مستقل</span>${isOwner ? `<button type="button" class="btn-danger" style="padding:2px 7px;font-size:0.75rem" onclick="deleteSupervisor('${s.id}')">×</button>` : ""}</span>`
+      );
+      supList.innerHTML = [...standalone, ...promoted].join("") || `<span style="color:var(--muted)">لا يوجد مشرفون بعد</span>`;
+
+      const cBody = document.getElementById("customersBody");
+      const cChips = document.getElementById("customerChips");
+      let totH = 0, totD = 0, totN = 0, totP = 0, totR = 0;
+
+      if (!state.customers.length) {
+        cBody.innerHTML = `<tr><td colspan="${isOwner ? 12 : 11}">لا توجد سجلات زبائن حالياً</td></tr>`;
+        cChips.innerHTML = "";
+      } else {
+        cChips.innerHTML = state.customers.map(c =>
+          `<span class="cust-chip">${c.name}${c.role === "supervisor" ? ' <span class="badge badge-sup">مشرف</span>' : ""}</span>`
+        ).join("");
+        cBody.innerHTML = state.customers.map(c => {
+          const calc = calcCustomer(c);
+          totH += calc.hours; totD += calc.discount; totN += calc.net; totP += calc.paid; totR += calc.remaining;
+          const isSup = c.role === "supervisor";
+          const supBtn = isSup
+            ? `<span class="badge badge-sup">مشرف</span>`
+            : `<button type="button" class="btn-sup" onclick="promoteCustomer('${c.id}')">تحويل إلى مشرف</button>`;
+          return `
             <tr>
-              <th>الزبون / الدور</th><th>الجوال</th><th id="pinColHeader" class="hidden">كلمة السر</th>
-              <th>الفئة</th><th>نهار / ليل</th><th>الحالة</th><th>الأصلي</th><th>التخفيض</th>
-              <th>الصافي</th><th>المدفوع</th><th>المتبقي</th><th id="customersActionsHeader" class="hidden">إجراءات</th>
-            </tr>
-          </thead>
-          <tbody id="customersBody"><tr><td colspan="11">لا توجد سجلات زبائن حالياً</td></tr></tbody>
-        </table>
-      </div>
-    </section>
+              <td>${c.name} ${isSup ? '<span class="badge badge-sup">مشرف</span>' : '<span class="badge badge-exempt">زبون</span>'}</td>
+              <td class="mono">${c.phone || "-"}</td>
+              ${isOwner ? `<td class="mono">${c.pin || "-"}</td>` : ""}
+              <td>ري</td><td>${c.dayHours || 0} / ${c.nightHours || 0}</td>
+              <td><span class="badge badge-credit">أجل</span></td>
+              <td>${Math.round(calc.original)}</td><td>${Math.round(calc.discount)}</td>
+              <td>${Math.round(calc.net)}</td><td>${Math.round(calc.paid)}</td><td>${Math.round(calc.remaining)}</td>
+              ${isOwner ? `<td><div class="row-actions">${supBtn}<button type="button" class="btn-danger" onclick="deleteCustomer('${c.id}')">حذف</button></div></td>` : ""}
+            </tr>`;
+        }).join("");
+      }
 
-    <section id="adminPanel" class="card hidden">
-      <div class="card-head"><h2>لوحة الإدارة <span class="badge badge-sup">المالك</span></h2></div>
-      <div class="tabs">
-        <button type="button" class="btn-secondary tab active" data-tab="tabCustomers">الزبائن والمشرفون</button>
-        <button type="button" class="btn-secondary tab" data-tab="tabSecurity">الأمان وكلمة السر</button>
-        <button type="button" class="btn-secondary tab" data-tab="tabCloud">الربط السحابي</button>
-      </div>
+      document.getElementById("sumHours").textContent = totH;
+      document.getElementById("sumDiscount").textContent = Math.round(totD);
+      document.getElementById("sumTotal").textContent = Math.round(totN);
+      document.getElementById("sumPaid").textContent = Math.round(totP);
+      document.getElementById("sumRemaining").textContent = Math.round(totR);
+    }
 
-      <div id="tabCustomers">
-        <div class="box-soft">
-          <h3>إضافة زبون جديد (يبدأ كزبون فقط — التحويل إلى مشرف من الجدول)</h3>
-          <div class="grid">
-            <div><label for="custNameInput">الاسم</label><input id="custNameInput" type="text" /></div>
-            <div><label for="custPhoneInput">الجوال</label><input id="custPhoneInput" type="tel" class="mono" /></div>
-            <div><label for="custPinInput">كلمة السر</label><input id="custPinInput" type="text" class="mono" /></div>
-            <div><label for="custDayHoursInput">ساعات النهار</label><input id="custDayHoursInput" type="number" min="0" step="0.5" value="0" /></div>
-            <div><label for="custNightHoursInput">ساعات الليل</label><input id="custNightHoursInput" type="number" min="0" step="0.5" value="0" /></div>
-            <div><label for="custPaidInput">المدفوع</label><input id="custPaidInput" type="number" min="0" step="50" value="0" /></div>
-          </div>
-          <div style="margin-top:10px;"><button id="addCustomerBtn" type="button" class="btn-primary">إضافة زبون</button></div>
-        </div>
+    window.promoteCustomer = id => {
+      if (!state.isOwner) return;
+      const c = state.customers.find(x => x.id === id);
+      if (!c) return;
+      c.role = "supervisor";
+      c.promotedAt = new Date().toISOString();
+      saveState(true);
+      setMsg(`تم تحويل الزبون «${c.name}» إلى مشرف.`);
+    };
 
-        <div class="box-soft">
-          <h3>إضافة مشرف مستقل مباشرة (دون أن يكون زبوناً)</h3>
-          <div class="grid">
-            <div><label for="supNameInput">الاسم</label><input id="supNameInput" type="text" /></div>
-            <div><label for="supPhoneInput">الجوال</label><input id="supPhoneInput" type="tel" class="mono" /></div>
-            <div><label for="supPinInput">كلمة السر</label><input id="supPinInput" type="text" class="mono" /></div>
-            <div><label for="supNoteInput">ملاحظة</label><input id="supNoteInput" type="text" /></div>
-          </div>
-          <div style="margin-top:10px;"><button id="addSupervisorBtn" type="button" class="btn-sup">إضافة مشرف مستقل</button></div>
-        </div>
-      </div>
+    window.deleteCustomer = id => {
+      if (!state.isOwner) return;
+      state.customers = state.customers.filter(x => x.id !== id);
+      saveState(true);
+    };
 
-      <div id="tabSecurity" class="hidden">
-        <div class="box-soft">
-          <h3>تغيير رقم سر المالك وإيميل الاستعادة</h3>
-          <div class="grid">
-            <div><label for="oldOwnerPinInput">رقم السر الحالي</label><input id="oldOwnerPinInput" type="password" class="mono" /></div>
-            <div><label for="newOwnerPinInput">رقم السر الجديد</label><input id="newOwnerPinInput" type="password" class="mono" /></div>
-            <div><label for="ownerEmailInput">إيميل استعادة كلمة السر</label><input id="ownerEmailInput" type="email" class="mono" placeholder="owner@example.com" /></div>
-          </div>
-          <div style="margin-top:10px;"><button id="changeOwnerPinBtn" type="button" class="btn-primary">حفظ رقم السر الجديد</button></div>
-        </div>
-        <div class="box-soft">
-          <h3>إعداد اختياري لإرسال البريد تلقائياً (EmailJS)</h3>
-          <div class="grid">
-            <div><label for="ejsServiceId">Service ID</label><input id="ejsServiceId" type="text" class="mono" /></div>
-            <div><label for="ejsTemplateId">Template ID</label><input id="ejsTemplateId" type="text" class="mono" /></div>
-            <div><label for="ejsPublicKey">Public Key</label><input id="ejsPublicKey" type="text" class="mono" /></div>
-          </div>
-          <div style="margin-top:10px;"><button id="saveMailCfgBtn" type="button" class="btn-secondary">حفظ إعداد الإيميل</button></div>
-        </div>
-      </div>
+    window.deleteSupervisor = id => {
+      if (!state.isOwner) return;
+      state.supervisors = state.supervisors.filter(x => x.id !== id);
+      saveState(true);
+    };
 
-      <div id="tabCloud" class="hidden">
-        <div class="grid">
-          <div><label for="fbApiKey">API Key</label><input id="fbApiKey" type="text" class="mono" /></div>
-          <div><label for="fbProjectId">Project ID</label><input id="fbProjectId" type="text" class="mono" /></div>
-          <div><label for="fbDbUrl">Database URL</label><input id="fbDbUrl" type="text" class="mono" placeholder="https://xxx.firebaseio.com" /></div>
-          <div><label for="fbRoomPath">مسار المنظومة في القاعدة</label><input id="fbRoomPath" type="text" class="mono" value="ghazali_system" /></div>
-        </div>
-        <div class="actions" style="margin-top:12px;">
-          <button id="saveCloudBtn" type="button" class="btn-primary">حفظ وتفعيل السحابة</button>
-          <button id="pushCloudBtn" type="button" class="btn-secondary">دفع البيانات للسحابة</button>
-          <button id="pullCloudBtn" type="button" class="btn-secondary">سحب البيانات من السحابة</button>
-        </div>
-        <pre id="cloudLog"></pre>
-      </div>
-      <div id="adminMsg" class="msg"></div>
-    </section>
-  </main>
+    document.getElementById("addCustomerBtn").addEventListener("click", () => {
+      const name = document.getElementById("custNameInput").value.trim();
+      if (!name) return setMsg("اكتب اسم الزبون أولاً.", true);
+      state.customers.push({
+        id: "c_" + Date.now(),
+        name,
+        phone: document.getElementById("custPhoneInput").value.trim(),
+        pin: document.getElementById("custPinInput").value.trim() || String(Math.floor(1000 + Math.random() * 9000)),
+        role: "customer",
+        dayHours: Number(document.getElementById("custDayHoursInput").value || 0),
+        nightHours: Number(document.getElementById("custNightHoursInput").value || 0),
+        paid: Number(document.getElementById("custPaidInput").value || 0)
+      });
+      document.getElementById("custNameInput").value = "";
+      saveState(true);
+      setMsg(`تمت إضافة الزبون «${name}».`);
+    });
 
-  <aside class="corner-verse">﴿وَنَبِّئْهُمْ أَنَّ الْمَاءَ قِسْمَةٌ بَيْنَهُمْ﴾</aside>
+    document.getElementById("addSupervisorBtn").addEventListener("click", () => {
+      const name = document.getElementById("supNameInput").value.trim();
+      if (!name) return setMsg("اكتب اسم المشرف أولاً.", true);
+      state.supervisors.push({
+        id: "s_" + Date.now(),
+        name,
+        phone: document.getElementById("supPhoneInput").value.trim(),
+        pin: document.getElementById("supPinInput").value.trim() || String(Math.floor(1000 + Math.random() * 9000)),
+        note: document.getElementById("supNoteInput").value.trim()
+      });
+      document.getElementById("supNameInput").value = "";
+      saveState(true);
+      setMsg(`تمت إضافة المشرف المستقل «${name}».`);
+    });
 
-  <div id="pinModal" class="modal-backdrop">
-    <div class="card" style="width:100%;max-width:360px;margin:0;">
-      <h2>دخول المالك</h2>
-      <label for="pinInput">أدخل رقم السر</label>
-      <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" />
-      <div id="pinError" class="msg err-text hidden">رقم السر غير صحيح</div>
-      <div class="actions" style="margin-top:12px;">
-        <button id="confirmPinBtn" type="button" class="btn-primary">دخول</button>
-        <button id="cancelPinBtn" type="button" class="btn-secondary">إلغاء</button>
-        <button id="forgotOwnerPinBtn" type="button" class="btn-link">نسيت كلمة السر؟ إرسال جديد للإيميل</button>
-      </div>
-      <div id="resetMailStatus" class="msg"></div>
-    </div>
-  </div>
+    document.getElementById("changeOwnerPinBtn").addEventListener("click", () => {
+      const oldPin = document.getElementById("oldOwnerPinInput").value.trim();
+      const newPin = document.getElementById("newOwnerPinInput").value.trim();
+      const email = document.getElementById("ownerEmailInput").value.trim();
+      if (oldPin !== state.ownerPin) return setMsg("رقم السر الحالي غير صحيح.", true);
+      if (newPin && newPin.length < 4) return setMsg("رقم السر الجديد يجب أن يكون 4 أرقام على الأقل.", true);
+      if (newPin) state.ownerPin = newPin;
+      state.ownerEmail = email;
+      document.getElementById("oldOwnerPinInput").value = "";
+      document.getElementById("newOwnerPinInput").value = "";
+      saveState(true);
+      setMsg("تم تحديث رقم سر المالك وإيميل الاستعادة.");
+    });
 
-  <div id="customerLoginModal" class="modal-backdrop">
-    <div class="card" style="width:100%;max-width:360px;margin:0;">
-      <h2>دخول الزبون / المشرف</h2>
-      <div style="margin-bottom:10px;"><label for="loginPhoneInput">الجوال</label><input id="loginPhoneInput" type="tel" class="mono" /></div>
-      <div style="margin-bottom:10px;"><label for="loginCustPinInput">كلمة السر</label><input id="loginCustPinInput" type="password" class="mono" /></div>
-      <div id="customerLoginError" class="msg err-text hidden">بيانات الدخول غير صحيحة</div>
-      <div class="actions" style="margin-top:12px;">
-        <button id="confirmCustomerLoginBtn" type="button" class="btn-primary">دخول</button>
-        <button id="cancelCustomerLoginBtn" type="button" class="btn-secondary">إلغاء</button>
-      </div>
-    </div>
-  </div>
+    document.getElementById("saveMailCfgBtn").addEventListener("click", () => {
+      state.mailCfg = {
+        serviceId: document.getElementById("ejsServiceId").value.trim(),
+        templateId: document.getElementById("ejsTemplateId").value.trim(),
+        publicKey: document.getElementById("ejsPublicKey").value.trim()
+      };
+      saveState(false);
+      setMsg("تم حفظ إعدادات EmailJS.");
+    });
+
+    document.getElementById("saveCloudBtn").addEventListener("click", async () => {
+      state.cloud = {
+        apiKey: document.getElementById("fbApiKey").value.trim(),
+        projectId: document.getElementById("fbProjectId").value.trim(),
+        dbUrl: document.getElementById("fbDbUrl").value.trim(),
+        roomPath: document.getElementById("fbRoomPath").value.trim() || "ghazali_system"
+      };
+      saveState(false);
+      await pullFromCloud(false);
+    });
+
+    document.getElementById("pushCloudBtn").addEventListener("click", () => pushToCloud(false));
+    document.getElementById("pullCloudBtn").addEventListener("click", () => pullFromCloud(false));
+
+    document.getElementById("forgotOwnerPinBtn").addEventListener("click", async () => {
+      const statusEl = document.getElementById("resetMailStatus");
+      let email = state.ownerEmail;
+      if (!email) {
+        email = (prompt("أدخل إيميل المالك لإرسال رقم السر الجديد:") || "").trim();
+        if (!email) return;
+        state.ownerEmail = email;
+      }
+      const newPin = String(Math.floor(1000 + Math.random() * 9000));
+      state.ownerPin = newPin;
+      saveState(true);
+
+      const { serviceId, templateId, publicKey } = state.mailCfg;
+      if (serviceId && templateId && publicKey) {
+        try {
+          const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              service_id: serviceId, template_id: templateId, user_id: publicKey,
+              template_params: { to_email: email, new_pin: newPin }
+            })
+          });
+          if (!res.ok) throw new Error("فشل الإرسال");
+          statusEl.textContent = `تم إرسال رقم السر الجديد إلى ${email}.`;
+          statusEl.className = "msg";
+          return;
+        } catch {
+          statusEl.textContent = `تم تحديث الرمز محلياً لكن تعذر الإرسال عبر EmailJS.`;
+          statusEl.className = "msg err-text";
+          return;
+        }
+      }
+
+      const subject = encodeURIComponent("رقم سر جديد - منظومة محمد ناجي الغزالي");
+      const body = encodeURIComponent(`رقم سر المالك الجديد هو: ${newPin}`);
+      window.location.href = `mailto:${encodeURIComponent(email)}?subject=${subject}&body=${body}`;
+      statusEl.textContent = `تم تحديث الرمز وفتح البريد إلى ${email}.`;
+      statusEl.className = "msg";
+    });
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const t = btn.dataset.tab;
+        ["tabCustomers", "tabSecurity", "tabCloud"].forEach(id => document.getElementById(id).classList.toggle("hidden", id !== t));
+      });
+    });
+
+    document.getElementById("toggleAdminBtn").addEventListener("click", () => {
+      if (state.isOwner) { state.isOwner = false; saveState(false); return; }
+      document.getElementById("pinError").classList.add("hidden");
+      document.getElementById("resetMailStatus").textContent = "";
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinModal").classList.add("open");
+    });
+
+    document.getElementById("confirmPinBtn").addEventListener("click", () => {
+      if (document.getElementById("pinInput").value.trim() === state.ownerPin) {
+        state.isOwner = true;
+        document.getElementById("pinModal").classList.remove("open");
+        saveState(false);
+        setMsg("تم تسجيل دخول المالك.");
+      } else {
+        document.getElementById("pinError").classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("cancelPinBtn").addEventListener("click", () => document.getElementById("pinModal").classList.remove("open"));
+
+    document.getElementById("customerPortalBtn").addEventListener("click", () => {
+      document.getElementById("customerLoginError").classList.add("hidden");
+      document.getElementById("customerLoginModal").classList.add("open");
+    });
+    document.getElementById("cancelCustomerLoginBtn").addEventListener("click", () => document.getElementById("customerLoginModal").classList.remove("open"));
+
+    document.getElementById("confirmCustomerLoginBtn").addEventListener("click", () => {
+      const phone = document.getElementById("loginPhoneInput").value.trim();
+      const pin = document.getElementById("loginCustPinInput").value.trim();
+      const cust = state.customers.find(c => c.phone === phone && c.pin === pin);
+      const sup = state.supervisors.find(s => s.phone === phone && s.pin === pin);
+      const acc = cust || sup;
+      if (!acc) return document.getElementById("customerLoginError").classList.remove("hidden");
+      document.getElementById("customerLoginModal").classList.remove("open");
+      document.getElementById("customerPortalCard").classList.remove("hidden");
+      document.getElementById("portalCustomerName").textContent = acc.name;
+      document.getElementById("portalCustomerPhone").textContent = acc.phone || "-";
+      document.getElementById("portalSupBadge").classList.toggle("hidden", !(sup || acc.role === "supervisor"));
+      if (cust) {
+        const calc = calcCustomer(cust);
+        document.getElementById("pHours").textContent = calc.hours;
+        document.getElementById("pDiscount").textContent = Math.round(calc.discount);
+        document.getElementById("pTotal").textContent = Math.round(calc.net);
+        document.getElementById("pPaid").textContent = Math.round(calc.paid);
+        document.getElementById("pRemaining").textContent = Math.round(calc.remaining);
+      }
+    });
+
+    document.getElementById("logoutCustomerBtn").addEventListener("click", () => document.getElementById("customerPortalCard").classList.add("hidden"));
+
+    render();
+    if (getDbBaseUrl()) pullFromCloud(true);
+    else setConn("warn", "محلي");
+  </script>
+</body>
+</html>
