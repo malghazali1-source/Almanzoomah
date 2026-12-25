@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -236,7 +236,7 @@
       </div>
     </div>
   </div>
- <script>
+  <script>
     const STORAGE_KEY = "ghazali_water_system_v5";
     const DEFAULT_OWNER_PIN = "5956";
 
@@ -258,15 +258,52 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(defaultState);
-        const p = JSON.parse(raw);
-        return {
-          ...structuredClone(defaultState),
-          ...p,
-          ownerPin: p.ownerPin || DEFAULT_OWNER_PIN,
-          mailCfg: { ...defaultState.mailCfg, ...(p.mailCfg || {}) },
-          cloud: { ...defaultState.cloud, ...(p.cloud || {}) }
-        };
+        if (raw) {
+          const p = JSON.parse(raw);
+          return {
+            ...structuredClone(defaultState),
+            ...p,
+            ownerPin: p.ownerPin || DEFAULT_OWNER_PIN,
+            mailCfg: { ...defaultState.mailCfg, ...(p.mailCfg || {}) },
+            cloud: { ...defaultState.cloud, ...(p.cloud || {}) }
+          };
+        }
+
+        // استرجاع تلقائي من المفاتيح القديمة في localStorage إن وُجدت
+        const legacyKeys = [
+          "ghazali_water_system_v4",
+          "ghazali_water_system_v3",
+          ...Object.keys(localStorage).filter(k => k.includes("ghazali") || k.includes("water"))
+        ];
+
+        let merged = structuredClone(defaultState);
+        for (const key of new Set(legacyKeys)) {
+          const oldRaw = localStorage.getItem(key);
+          if (!oldRaw) continue;
+          const old = JSON.parse(oldRaw);
+          if (!old || typeof old !== "object") continue;
+
+          merged = {
+            ...merged,
+            ...old,
+            ownerPin: old.ownerPin || merged.ownerPin || DEFAULT_OWNER_PIN,
+            ownerEmail: old.ownerEmail || merged.ownerEmail || "",
+            dayDiscountPct: old.dayDiscountPct ?? merged.dayDiscountPct,
+            ratePerHour: old.ratePerHour ?? merged.ratePerHour,
+            customers: Array.isArray(old.customers) && old.customers.length ? old.customers : merged.customers,
+            supervisors: Array.isArray(old.supervisors) && old.supervisors.length ? old.supervisors : merged.supervisors,
+            mailCfg: { ...merged.mailCfg, ...(old.mailCfg || {}) },
+            cloud: {
+              apiKey: old.cloud?.apiKey || old.firebase?.apiKey || merged.cloud.apiKey,
+              projectId: old.cloud?.projectId || old.firebase?.projectId || merged.cloud.projectId,
+              dbUrl: old.cloud?.dbUrl || old.cloud?.databaseURL || old.firebase?.databaseURL || merged.cloud.dbUrl,
+              roomPath: old.cloud?.roomPath || old.firebase?.roomPath || merged.cloud.roomPath
+            }
+          };
+        }
+
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+        return merged;
       } catch {
         return structuredClone(defaultState);
       }
