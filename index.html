@@ -1,4 +1,481 @@
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منظومة محمد ناجي الغزالي - إدارة وتنظيم توزيع المياه</title>
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --warn: #eab308;
+      --err: #dc2626;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 74px; }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 18px 16px;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 16px; }
+    .top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .title h1 { margin: 0; font-size: 1.35rem; }
+    .title p { margin: 6px 0 0; font-size: 0.92rem; opacity: 0.95; line-height: 1.5; }
+    .verse-swap { display: inline-block; transition: opacity 0.35s ease; font-weight: 700; }
+    .verse-swap.fading { opacity: 0; }
+    .corner-verse {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      z-index: 40;
+      max-width: min(92vw, 450px);
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+      text-align: center;
+    }
+    .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255, 255, 255, 0.16); padding: 7px 12px; border-radius: 999px; font-size: 0.88rem;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warn); display: inline-block; }
+    .dot.ok { background: #4ade80; }
+    .dot.err { background: #f87171; }
+    button { border: 0; border-radius: 8px; padding: 8px 13px; cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+    .btn-light { background: #fff; color: var(--primary-dark); }
+    .btn-light-outline { background: rgba(255, 255, 255, 0.16); color: #fff; border: 1px solid rgba(255, 255, 255, 0.35); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-danger { background: #fee2e2; color: var(--err); }
+    .btn-sms { background: #dbeafe; color: #1d4ed8; text-decoration: none; padding: 8px 11px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; }
+    .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    h2 { margin: 0; font-size: 1.1rem; }
+    h3 { margin: 0 0 8px; font-size: 1rem; color: var(--primary-dark); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 780px; }
+    th, td { border: 1px solid var(--border); padding: 9px 10px; text-align: right; vertical-align: top; }
+    th { background: #f8fafc; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.86rem; color: var(--muted); margin-bottom: 4px; }
+    input, select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab.active { background: var(--primary); color: #fff; }
+    .hidden { display: none; }
+    pre {
+      background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px;
+      font-size: 0.82rem; max-height: 220px; overflow: auto; direction: ltr; text-align: left;
+    }
+    .msg { margin-top: 8px; font-size: 0.9rem; color: var(--primary-dark); }
+    .err-text { color: var(--err); }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; display: inline-block; }
+    .badge-paid { background: #dcfce7; color: #166534; }
+    .badge-credit { background: #fef9c3; color: #854d0e; }
+    .badge-exempt { background: #e0f2fe; color: #0369a1; }
+    .ticket {
+      margin-top: 4px; padding: 5px 8px; border-radius: 8px;
+      background: #f1f5f9; border-right: 3px solid var(--primary); font-size: 0.78rem; color: #334155;
+    }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .stat { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .stat span { display: block; font-size: 0.8rem; color: var(--muted); }
+    .stat strong { font-size: 1.05rem; }
+    .box-soft { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .mono { direction: ltr; unicode-bidi: embed; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap top-bar">
+      <div class="title">
+        <h1>منظومة محمد ناجي الغزالي</h1>
+        <p>
+          <span id="headerVerse" class="verse-swap">﴿ماشاءالله﴾</span>
+          — إدارة وتنظيم توزيع المياه
+        </p>
+      </div>
+      <div class="actions">
+        <span class="status-pill">
+          <span id="connDot" class="dot"></span>
+          <span id="connText">جاري الاتصال...</span>
+        </span>
+        <button id="customerPortalBtn" type="button" class="btn-light-outline">دخول الزبون</button>
+        <button id="toggleAdminBtn" type="button" class="btn-light">تبديل الدخول</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="customerPortalCard" class="card hidden">
+      <div class="card-head">
+        <div>
+          <h2>بوابة الزبون: <span id="portalCustomerName">-</span></h2>
+          <div style="font-size:0.88rem;color:var(--muted);">الجوال: <span id="portalCustomerPhone" class="mono">-</span></div>
+        </div>
+        <button id="logoutCustomerBtn" type="button" class="btn-secondary">خروج من حساب الزبون</button>
+      </div>
+      <div class="summary-grid">
+        <div class="stat"><span>إجمالي الساعات</span><strong id="pHours">0</strong></div>
+        <div class="stat"><span>إجمالي التخفيضات</span><strong id="pDiscount">0</strong></div>
+        <div class="stat"><span>الصافي المطلوب</span><strong id="pTotal">0</strong></div>
+        <div class="stat"><span>المدفوع</span><strong id="pPaid">0</strong></div>
+        <div class="stat"><span>المتبقي</span><strong id="pRemaining">0</strong></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الفئة / المصدر</th>
+              <th>نهار / ليل</th>
+              <th>الحالة</th>
+              <th>السعر الأصلي</th>
+              <th>التخفيض / التذكرة</th>
+              <th>الصافي</th>
+              <th>المدفوع</th>
+              <th>المتبقي</th>
+            </tr>
+          </thead>
+          <tbody id="portalRecordsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>الأسعار المعتمدة</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>المحصول</th>
+              <th>المنطقة</th>
+              <th>المصدر</th>
+              <th>التسعيرة</th>
+            </tr>
+          </thead>
+          <tbody id="pricesBody">
+            <tr><td>القات</td><td>وادي</td><td>طاقة شمسية</td><td id="p_qat_valley_solar">3000</td></tr>
+            <tr><td>القات</td><td>وادي</td><td>ماكينة ديزل</td><td id="p_qat_valley_diesel">3500</td></tr>
+            <tr><td>القات</td><td>مرتفعات</td><td>طاقة شمسية</td><td id="p_qat_high_solar">4000</td></tr>
+            <tr><td>القات</td><td>مرتفعات</td><td>ماكينة ديزل</td><td id="p_qat_high_diesel">4500</td></tr>
+            <tr><td>الزرع</td><td>وادي</td><td>طاقة شمسية</td><td id="p_crop_valley_solar">2000</td></tr>
+            <tr><td>الزرع</td><td>وادي</td><td>ماكينة ديزل</td><td id="p_crop_valley_diesel">3000</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>جدول الحجوزات الحالي</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>المزارع</th>
+              <th>الفئة / المصدر</th>
+              <th>الموعد</th>
+              <th id="actionsHeader" class="hidden">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="bookingsBody">
+            <tr><td colspan="3">لا توجد حجوزات حالياً</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>سجل الزبائن وساعات الري والحسابات</h2>
+        <div style="font-size:0.88rem;color:var(--primary-dark);font-weight:700;">
+          تخفيض ساعات النهار العام: <span id="dayDiscountDisplay">0</span>%
+        </div>
+      </div>
+      <div class="summary-grid">
+        <div class="stat"><span>إجمالي الساعات</span><strong id="sumHours">0</strong></div>
+        <div class="stat"><span>إجمالي التخفيضات</span><strong id="sumDiscount">0</strong></div>
+        <div class="stat"><span>إجمالي الصافي</span><strong id="sumTotal">0</strong></div>
+        <div class="stat"><span>إجمالي المدفوع</span><strong id="sumPaid">0</strong></div>
+        <div class="stat"><span>إجمالي المتبقي</span><strong id="sumRemaining">0</strong></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الزبون</th>
+              <th>الجوال</th>
+              <th id="pinColHeader" class="hidden">كلمة السر</th>
+              <th>الفئة / المصدر</th>
+              <th>نهار / ليل</th>
+              <th>الحالة</th>
+              <th>السعر الأصلي</th>
+              <th>التخفيض / التذكرة</th>
+              <th>الصافي</th>
+              <th>المدفوع</th>
+              <th>المتبقي</th>
+              <th id="customersActionsHeader" class="hidden">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="customersBody">
+            <tr><td colspan="10">لا توجد سجلات زبائن حالياً</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="adminPanel" class="card hidden">
+      <h2>لوحة الإدارة</h2>
+      <div class="tabs">
+        <button type="button" class="btn-secondary tab active" data-tab="tabBookings">الحجوزات والأسعار</button>
+        <button type="button" class="btn-secondary tab" data-tab="tabCustomers">الزبائن وساعات الري</button>
+        <button type="button" class="btn-secondary tab" data-tab="tabCloud">الربط السحابي</button>
+      </div>
+
+      <div id="tabBookings">
+        <div class="grid">
+          <div><label for="in_qat_valley_solar">القات - وادي - طاقة شمسية</label><input id="in_qat_valley_solar" type="number" min="0" step="50" /></div>
+          <div><label for="in_qat_valley_diesel">القات - وادي - ماكينة ديزل</label><input id="in_qat_valley_diesel" type="number" min="0" step="50" /></div>
+          <div><label for="in_qat_high_solar">القات - مرتفعات - طاقة شمسية</label><input id="in_qat_high_solar" type="number" min="0" step="50" /></div>
+          <div><label for="in_qat_high_diesel">القات - مرتفعات - ماكينة ديزل</label><input id="in_qat_high_diesel" type="number" min="0" step="50" /></div>
+          <div><label for="in_crop_valley_solar">الزرع - وادي - طاقة شمسية</label><input id="in_crop_valley_solar" type="number" min="0" step="50" /></div>
+          <div><label for="in_crop_valley_diesel">الزرع - وادي - ماكينة ديزل</label><input id="in_crop_valley_diesel" type="number" min="0" step="50" /></div>
+        </div>
+        <div style="margin-top:10px;">
+          <button id="savePricesBtn" type="button" class="btn-primary">حفظ ومزامنة الأسعار</button>
+        </div>
+
+        <hr style="border:0;border-top:1px solid var(--border);margin:16px 0;" />
+
+        <div class="grid">
+          <div><label for="farmerInput">اسم المزارع</label><input id="farmerInput" type="text" placeholder="مثال: أحمد" /></div>
+          <div>
+            <label for="cropInput">الفئة / المصدر</label>
+            <select id="cropInput">
+              <option value="qat_valley_solar">القات - وادي - طاقة شمسية</option>
+              <option value="qat_valley_diesel">القات - وادي - ماكينة ديزل</option>
+              <option value="qat_high_solar">القات - مرتفعات - طاقة شمسية</option>
+              <option value="qat_high_diesel">القات - مرتفعات - ماكينة ديزل</option>
+              <option value="crop_valley_solar">الزرع - وادي - طاقة شمسية</option>
+              <option value="crop_valley_diesel">الزرع - وادي - ماكينة ديزل</option>
+            </select>
+          </div>
+          <div><label for="slotInput">الموعد</label><input id="slotInput" type="text" placeholder="مثال: غداً 8:00 ص" /></div>
+        </div>
+        <div style="margin-top:10px;">
+          <button id="addBookingBtn" type="button" class="btn-primary">إضافة حجز ومزامنة</button>
+        </div>
+      </div>
+
+      <div id="tabCustomers" class="hidden">
+        <div class="box-soft">
+          <h3>إعداد عام لكل الزبائن: نسبة تخفيض ساعات النهار فقط</h3>
+          <div class="grid" style="align-items:end;">
+            <div>
+              <label for="dayDiscountPctInput">نسبة التخفيض من ساعات النهار (%)</label>
+              <input id="dayDiscountPctInput" type="number" min="0" max="100" step="1" placeholder="0" />
+            </div>
+            <div><button id="saveDayDiscountBtn" type="button" class="btn-primary">حفظ ومزامنة نسبة النهار</button></div>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div><label for="custNameInput">اسم الزبون</label><input id="custNameInput" type="text" placeholder="مثال: علي الغزالي" /></div>
+          <div><label for="custPhoneInput">رقم الجوال (للدخول و SMS)</label><input id="custPhoneInput" type="tel" class="mono" placeholder="77xxxxxxxx" /></div>
+          <div>
+            <label for="custPinInput">كلمة سر الزبون</label>
+            <div style="display:flex;gap:6px;">
+              <input id="custPinInput" type="text" class="mono" placeholder="تلقائي أو اكتب رمز" />
+              <button id="genPinBtn" type="button" class="btn-secondary">توليد</button>
+            </div>
+          </div>
+          <div>
+            <label for="custRateKeyInput">الفئة / المصدر</label>
+            <select id="custRateKeyInput">
+              <option value="qat_valley_solar">القات - وادي - طاقة شمسية</option>
+              <option value="qat_valley_diesel">القات - وادي - ماكينة ديزل</option>
+              <option value="qat_high_solar">القات - مرتفعات - طاقة شمسية</option>
+              <option value="qat_high_diesel">القات - مرتفعات - ماكينة ديزل</option>
+              <option value="crop_valley_solar">الزرع - وادي - طاقة شمسية</option>
+              <option value="crop_valley_diesel">الزرع - وادي - ماكينة ديزل</option>
+            </select>
+          </div>
+          <div><label for="custDayHoursInput">ساعات النهار</label><input id="custDayHoursInput" type="number" min="0" step="0.5" placeholder="0" /></div>
+          <div><label for="custNightHoursInput">ساعات الليل</label><input id="custNightHoursInput" type="number" min="0" step="0.5" placeholder="0" /></div>
+          <div>
+            <label for="custStatusInput">طريقة التسديد / الحالة</label>
+            <select id="custStatusInput">
+              <option value="credit">أجل</option>
+              <option value="paid">مسدد</option>
+              <option value="exempt">معفي</option>
+            </select>
+          </div>
+          <div><label for="custPaidInput">المقدم / المدفوع</label><input id="custPaidInput" type="number" min="0" step="50" placeholder="0" /></div>
+          <div>
+            <label for="custExtraDiscountType">نوع التخفيض الإضافي</label>
+            <select id="custExtraDiscountType">
+              <option value="amount">مبلغ ثابت</option>
+              <option value="percent">نسبة مئوية (%)</option>
+            </select>
+          </div>
+          <div><label for="custExtraDiscountVal">قيمة التخفيض الإضافي</label><input id="custExtraDiscountVal" type="number" min="0" step="50" placeholder="0" /></div>
+          <div>
+            <label for="custDiscountIssuer">تذكرة التخفيض (معتمد بواسطة)</label>
+            <select id="custDiscountIssuer">
+              <option value="المشرف">تذكرة المشرف</option>
+              <option value="المالك">تذكرة المالك</option>
+            </select>
+          </div>
+          <div><label for="custDiscountReason">سبب التخفيض</label><input id="custDiscountReason" type="text" placeholder="مثال: مراعاة / عطل / دعم" /></div>
+        </div>
+        <div style="margin-top:10px;">
+          <button id="addCustomerBtn" type="button" class="btn-primary">إضافة زبون وتسجيل الري</button>
+        </div>
+      </div>
+
+      <div id="tabCloud" class="hidden">
+        <div class="grid">
+          <div><label for="fbApiKey">API Key</label><input id="fbApiKey" type="text" /></div>
+          <div><label for="fbProjectId">Project ID</label><input id="fbProjectId" type="text" /></div>
+          <div><label for="fbDbUrl">Database URL</label><input id="fbDbUrl" type="text" /></div>
+        </div>
+        <div class="actions" style="margin-top:12px;">
+          <button id="saveCloudBtn" type="button" class="btn-primary">حفظ الإعدادات وتفعيل الربط</button>
+          <button id="pushCloudBtn" type="button" class="btn-secondary">دفع البيانات الحالية للسحابة الآن</button>
+        </div>
+        <div id="cloudMsg" class="msg"></div>
+        <pre id="cloudLog"></pre>
+      </div>
+
+      <div id="adminMsg" class="msg"></div>
+    </section>
+  </main>
+
+  <aside class="corner-verse" aria-label="آية قرآنية">
+    ﴿وَنَبِّئْهُمْ أَنَّ الْمَاءَ قِسْمَةٌ بَيْنَهُمْ ۖ كُلُّ شِرْبٍ مُحْتَضَرٌ﴾
+  </aside>
+
+  <div id="pinModal" class="modal-backdrop">
+    <div class="card" style="width:100%;max-width:340px;margin:0;">
+      <h2>دخول الإدارة</h2>
+      <label for="pinInput">أدخل رمز الدخول (PIN)</label>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="••••" />
+      <div id="pinError" class="msg err-text hidden">الرمز غير صحيح</div>
+      <div class="actions" style="margin-top:12px;">
+        <button id="confirmPinBtn" type="button" class="btn-primary">دخول</button>
+        <button id="cancelPinBtn" type="button" class="btn-secondary">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="customerLoginModal" class="modal-backdrop">
+    <div class="card" style="width:100%;max-width:360px;margin:0;">
+      <h2>دخول الزبون (كشف الحساب)</h2>
+      <div style="margin-bottom:10px;"><label for="loginPhoneInput">رقم الجوال</label><input id="loginPhoneInput" type="tel" class="mono" placeholder="77xxxxxxxx" /></div>
+      <div style="margin-bottom:10px;"><label for="loginCustPinInput">كلمة السر المرسلة لك</label><input id="loginCustPinInput" type="password" class="mono" autocomplete="off" placeholder="••••" /></div>
+      <div id="customerLoginError" class="msg err-text hidden">رقم الجوال أو كلمة السر غير صحيحة</div>
+      <div class="actions" style="margin-top:12px;">
+        <button id="confirmCustomerLoginBtn" type="button" class="btn-primary">دخول</button>
+        <button id="cancelCustomerLoginBtn" type="button" class="btn-secondary">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editBookingModal" class="modal-backdrop">
+    <div class="card" style="width:100%;max-width:420px;margin:0;">
+      <h2>تعديل الحجز</h2>
+      <div style="margin-bottom:10px;"><label for="editFarmerInput">اسم المزارع</label><input id="editFarmerInput" type="text" /></div>
+      <div style="margin-bottom:10px;">
+        <label for="editCropInput">الفئة / المصدر</label>
+        <select id="editCropInput">
+          <option value="qat_valley_solar">القات - وادي - طاقة شمسية</option>
+          <option value="qat_valley_diesel">القات - وادي - ماكينة ديزل</option>
+          <option value="qat_high_solar">القات - مرتفعات - طاقة شمسية</option>
+          <option value="qat_high_diesel">القات - مرتفعات - ماكينة ديزل</option>
+          <option value="crop_valley_solar">الزرع - وادي - طاقة شمسية</option>
+          <option value="crop_valley_diesel">الزرع - وادي - ماكينة ديزل</option>
+        </select>
+      </div>
+      <div style="margin-bottom:12px;"><label for="editSlotInput">الموعد</label><input id="editSlotInput" type="text" /></div>
+      <div class="actions">
+        <button id="saveEditBookingBtn" type="button" class="btn-primary">حفظ التعديل</button>
+        <button id="cancelEditBookingBtn" type="button" class="btn-secondary">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editCustomerModal" class="modal-backdrop">
+    <div class="card" style="width:100%;max-width:560px;margin:0;">
+      <h2>تعديل سجل الزبون والري</h2>
+      <div class="grid">
+        <div><label for="editCustName">اسم الزبون</label><input id="editCustName" type="text" /></div>
+        <div><label for="editCustPhone">رقم الجوال</label><input id="editCustPhone" type="tel" class="mono" /></div>
+        <div><label for="editCustPin">كلمة سر الزبون</label><input id="editCustPin" type="text" class="mono" /></div>
+        <div>
+          <label for="editCustRateKey">الفئة / المصدر</label>
+          <select id="editCustRateKey">
+            <option value="qat_valley_solar">القات - وادي - طاقة شمسية</option>
+            <option value="qat_valley_diesel">القات - وادي - ماكينة ديزل</option>
+            <option value="qat_high_solar">القات - مرتفعات - طاقة شمسية</option>
+            <option value="qat_high_diesel">القات - مرتفعات - ماكينة ديزل</option>
+            <option value="crop_valley_solar">الزرع - وادي - طاقة شمسية</option>
+            <option value="crop_valley_diesel">الزرع - وادي - ماكينة ديزل</option>
+          </select>
+        </div>
+        <div><label for="editCustDayHours">ساعات النهار</label><input id="editCustDayHours" type="number" min="0" step="0.5" /></div>
+        <div><label for="editCustNightHours">ساعات الليل</label><input id="editCustNightHours" type="number" min="0" step="0.5" /></div>
+        <div>
+          <label for="editCustStatus">طريقة التسديد / الحالة</label>
+          <select id="editCustStatus">
+            <option value="credit">أجل</option>
+            <option value="paid">مسدد</option>
+            <option value="exempt">معفي</option>
+          </select>
+        </div>
+        <div><label for="editCustPaid">المقدم / المدفوع</label><input id="editCustPaid" type="number" min="0" step="50" /></div>
+        <div>
+          <label for="editCustExtraDiscountType">نوع التخفيض الإضافي</label>
+          <select id="editCustExtraDiscountType">
+            <option value="amount">مبلغ ثابت</option>
+            <option value="percent">نسبة مئوية (%)</option>
+          </select>
+        </div>
+        <div><label for="editCustExtraDiscountVal">قيمة التخفيض الإضافي</label><input id="editCustExtraDiscountVal" type="number" min="0" step="50" /></div>
+        <div>
+          <label for="editCustDiscountIssuer">تذكرة التخفيض (معتمد بواسطة)</label>
+          <select id="editCustDiscountIssuer">
+            <option value="المشرف">تذكرة المشرف</option>
+            <option value="المالك">تذكرة المالك</option>
+          </select>
+        </div>
+        <div><label for="editCustDiscountReason">سبب التخفيض</label><input id="editCustDiscountReason" type="text" /></div>
+      </div>
+      <div class="actions" style="margin-top:12px;">
+        <button id="saveEditCustomerBtn" type="button" class="btn-primary">حفظ التعديل</button>
+        <button id="cancelEditCustomerBtn" type="button" class="btn-secondary">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
   <script>
